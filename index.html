@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>칠판수학 무료 강의</title>
+<meta name="claude:search" content="중학·고등 수학 무료 인터넷 강의 사이트입니다. 칠판 모양 강의 화면에서 풀이를 단계별로 넘겨 보고, 강좌 카드에서 강의 목록을 고르고, 강의마다 완료 체크로 진도를 관리합니다. 짙은 초록 칠판과 분필 노란색으로 꾸민 인강 사이트, 온라인 강좌 플랫폼 형태입니다.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&family=Nanum+Pen+Script&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#16201c,#e8eee9);--mut:light-dark(#4f5d56,#a6b4ad);--line:light-dark(#dde4df,#26332d);--card:light-dark(#f2f6f3,#16201c);--deep:#163028;--board:#24453b;--chalk:#f3f1e7;--y:#f2c14e;--wood:#8a5a2f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{font-family:"Do Hyeon","IBM Plex Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
+a{color:inherit}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--y);color:#1d1a0e;font-weight:600;text-decoration:none}
+.btn.ghost{background:transparent;color:inherit;border:1.5px solid currentColor}
+
+/* hero */
+.hero{background:var(--deep);color:var(--chalk);padding-top:18px}
+nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:clamp(24px,4vw,48px)}
+.logo{font-family:"Do Hyeon",sans-serif;font-size:28px;text-decoration:none;display:flex;align-items:center;gap:10px}
+.logo svg{width:34px;height:34px}
+nav .links{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
+nav .links a{text-decoration:none;opacity:.85;min-height:44px;display:flex;align-items:center}
+nav .links a:hover{opacity:1;text-decoration:underline}
+.heroGrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(36px,5vw,52px)}
+.hero .lead{font-size:17px;opacity:.88;max-width:34em;margin:16px 0 24px}
+.facts{display:flex;gap:28px;flex-wrap:wrap;margin-top:28px}
+.facts b{display:block;font-family:"Do Hyeon",sans-serif;font-size:34px;font-weight:400;color:var(--y);line-height:1}
+.facts span{font-size:14px;opacity:.8}
+
+/* board */
+.board{background:var(--wood);padding:12px;border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.18)}
+.slate{background:radial-gradient(120% 90% at 30% 20%,#2c5247,#1f3c33);border-radius:6px;padding:18px clamp(14px,3vw,28px) 14px;min-height:340px;display:flex;flex-direction:column}
+.bhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;opacity:.8}
+.slate h2{font-size:clamp(26px,3vw,34px);margin:6px 0 10px}
+#bs{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.step{transition:opacity .3s}
+.step.old{opacity:.5}
+.step .katex-display{margin:.3em 0;overflow-x:auto;overflow-y:hidden;padding-block:4px}
+.step .katex{font-size:1.35em}
+.step p{margin:0;font-family:"Nanum Pen Script",cursive;font-size:24px;line-height:1.1;color:#cfe3d9}
+.step.hi .katex{color:var(--y)}
+.video{position:relative;aspect-ratio:16/9;border-radius:4px;overflow:hidden;background:#000}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tray{height:10px;margin:8px -12px -4px;background:linear-gradient(#6d4523,#8a5a2f);border-radius:0 0 6px 6px;position:relative}
+.tray i{position:absolute;top:-4px;left:18%;width:44px;height:8px;border-radius:4px;background:#f6f3ea}
+.tray i+i{left:30%;width:30px;background:var(--y)}
+.ctrl{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.ctrl .btn{padding:0 14px}
+.prog{flex:1 1 120px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--y);transition:width .3s}
+#bn{font-size:14px;opacity:.85;min-width:3.5em;text-align:center}
+#bd[aria-pressed=true]{background:#cfe3d9}
+.note{font-size:13px;opacity:.7;margin-top:10px}
+
+/* courses */
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.head h2{font-size:clamp(30px,4vw,42px)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:var(--chalk)}
+#q{min-height:44px;font-size:16px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:min(260px,100%)}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;text-align:left;gap:4px;padding:0 0 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);overflow:hidden}
+.card[aria-pressed=true]{border-color:var(--y);box-shadow:0 0 0 2px var(--y)}
+.glyph{display:flex;align-items:center;justify-content:center;height:96px;background:var(--board);color:var(--chalk);font-size:20px;margin-bottom:8px;overflow:hidden}
+.card>span,.card>h3{padding:0 14px}
+.card h3{font-size:23px}
+.lv{font-size:13px;font-weight:600;color:var(--mut)}
+.meta{font-size:14px;color:var(--mut)}
+.bar{margin:8px 14px 0;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--y)}
+.empty{grid-column:1/-1;color:var(--mut);padding:24px 0}
+
+/* curriculum */
+.cur{border-radius:14px;background:var(--card);border:1.5px solid var(--line);padding:20px}
+@media(min-width:900px){.cur{position:sticky;top:16px}}
+.cur h3{font-size:28px}
+.cur .sub{color:var(--mut);font-size:14px;margin:4px 0 12px}
+.cur ol{list-style:none;margin:0;padding:0}
+.cur li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.cur li.on{font-weight:600}
+.cur input{width:22px;height:22px;accent-color:#2c6b57;flex:none}
+.cur label{flex:1;cursor:pointer}
+.cur label small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.cur li button{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);flex:none}
+
+/* roadmap */
+.road{background:var(--card)}
+.road h2{font-size:clamp(30px,4vw,42px);margin-bottom:6px}
+.road p{color:var(--mut);margin:0 0 24px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;counter-reset:s}
+.steps button{text-align:left;min-height:96px;padding:14px;border-radius:12px;border:0;background:var(--bg);color:var(--ink);border-bottom:5px solid var(--board);display:flex;flex-direction:column;gap:2px}
+.steps button:hover{border-bottom-color:var(--y)}
+.steps b{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:22px}
+.steps span{font-size:14px;color:var(--mut)}
+
+/* about + footer */
+.about .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
+.about h3{font-size:24px;margin-bottom:6px}
+.about p{margin:0;color:var(--mut)}
+footer{background:var(--deep);color:var(--chalk)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:14px;opacity:.85}
+
+@media(max-width:860px){.heroGrid,.cgrid{grid-template-columns:minmax(0,1fr)}nav .links{margin-left:0;width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.step,.prog i{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="hero band">
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="#top" id="top">
+        <svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="3" width="32" height="24" rx="3" fill="#8a5a2f"/><rect x="4" y="6" width="26" height="18" rx="1.5" fill="#2c5247"/><path d="M9 19l4-7 4 5 3-3 4 5" fill="none" stroke="#f3f1e7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="28" width="9" height="3" rx="1.5" fill="#f2c14e"/></svg>
+        칠판수학
+      </a>
+      <div class="links"><a href="#courses">강좌</a><a href="#road">학습 로드맵</a><a href="#about">소개</a></div>
+    </nav>
+    <div class="heroGrid">
+      <div>
+        <h1>개념부터 차근차근,<br>모든 수학 강의 무료</h1>
+        <p class="lead">중학 수학부터 수학II까지. 칠판에 한 줄씩 풀어 가는 짧은 강의로 개념을 잡고, 완료 체크로 내 진도를 확인하세요. 회원가입 없이 바로 볼 수 있습니다.</p>
+        <a class="btn" href="#courses">강좌 둘러보기</a>
+        <div class="facts" id="facts"></div>
+      </div>
+      <div>
+        <div class="board">
+          <div class="slate">
+            <div class="bhead"><span id="bl"></span><span id="bm"></span></div>
+            <h2 id="bt"></h2>
+            <div id="bs"></div>
+            <div class="ctrl">
+              <button class="btn ghost" id="bp1" type="button">이전</button>
+              <div class="prog"><i id="bp"></i></div>
+              <span id="bn"></span>
+              <button class="btn" id="bx" type="button">다음</button>
+              <button class="btn ghost" id="bd" type="button" aria-pressed="false">완료로 표시</button>
+            </div>
+          </div>
+          <div class="tray"><i></i><i></i></div>
+        </div>
+        <p class="note">강의와 풀이는 예시입니다. 강의에 유튜브 영상을 연결하면 칠판 자리에서 영상이 재생됩니다.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="band" id="courses">
+    <div class="wrap">
+      <div class="head">
+        <h2>강좌</h2>
+        <div class="tools">
+          <div class="chips" id="chips"></div>
+          <input id="q" type="search" placeholder="강의 검색 (예: 로그)" aria-label="강의 검색">
+        </div>
+      </div>
+      <div class="cgrid">
+        <div id="cards"></div>
+        <aside class="cur" id="cur" aria-live="polite"></aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="band road" id="road">
+    <div class="wrap">
+      <h2>학습 로드맵</h2>
+      <p>앞 단계가 다음 단계의 기초가 됩니다. 막히는 곳이 있으면 한 칸 앞으로 돌아가 보세요.</p>
+      <div class="steps" id="steps"></div>
+    </div>
+  </section>
+
+  <section class="band about" id="about">
+    <div class="wrap">
+      <div><h3>모든 강의 무료</h3><p>광고 없이, 결제 없이 전 강의를 공개합니다.</p></div>
+      <div><h3>15분 안팎의 짧은 강의</h3><p>한 강의에 개념 하나. 공식이 어디서 왔는지 칠판에 한 줄씩 유도합니다.</p></div>
+      <div><h3>진도는 내 브라우저에</h3><p>가입 없이 완료 체크를 하면 이 기기의 브라우저에 진도가 저장됩니다.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="band">
+  <div class="wrap"><span>© 2026 칠판수학</span><span>문의: hello@example.com</span></div>
+</footer>
+
+<script src="courses.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+const C = window.COURSES || [];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K = t => window.katex ? katex.renderToString(t, {displayMode: true, throwOnError: false}) : '<code>' + esc(t) + '</code>';
+const G = [['all','전체'],['mid','중학'],['h1','고1'],['h2','수학I·II']];
+const KEY = 'chalk-done';
+let done = new Set();
+try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (e) {} };
+const st = {c: 'm3-quad', l: 2, s: 0, g: 'all', sel: 'm3-quad', q: ''};
+const course = id => C.find(x => x.id === id) || C[0];
+const steps = l => l.s || [{t: l.f, n: '이 강의의 핵심 식'}];
+const mins = c => c.ls.reduce((a, l) => a + l.m, 0);
+const cnt = c => c.ls.filter((_, i) => done.has(c.id + ':' + i)).length;
+
+function drawBoard() {
+  const c = course(st.c), l = c.ls[st.l], ss = steps(l), last = st.s >= ss.length - 1;
+  $('#bl').textContent = `${c.g} · ${c.t} ${st.l + 1}강`;
+  $('#bm').textContent = `${l.m}분`;
+  $('#bt').textContent = l.n;
+  if (l.yt) {
+    $('#bs').innerHTML = `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(l.yt)}" title="${esc(l.n)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+  } else {
+    $('#bs').innerHTML = ss.slice(0, st.s + 1).map((x, i) =>
+      `<div class="step${i < st.s ? ' old' : ''}${x.h ? ' hi' : ''}">${K(x.t)}<p>${esc(x.n)}</p></div>`).join('');
+  }
+  const n = l.yt ? 1 : ss.length, s = l.yt ? 0 : st.s;
+  $('#bp').style.width = ((s + 1) / n * 100) + '%';
+  $('#bn').textContent = `${s + 1} / ${n}`;
+  $('#bp1').disabled = st.s === 0 && st.l === 0;
+  const lastLesson = st.l >= c.ls.length - 1;
+  $('#bx').textContent = (l.yt || last) ? (lastLesson ? '마지막 강의' : '다음 강의') : '다음';
+  $('#bx').disabled = (l.yt || last) && lastLesson;
+  const d = done.has(c.id + ':' + st.l);
+  $('#bd').setAttribute('aria-pressed', d);
+  $('#bd').textContent = d ? '완료함' : '완료로 표시';
+}
+
+function match(c) {
+  if (st.g !== 'all' && c.k !== st.g) return false;
+  const q = st.q.trim().toLowerCase();
+  return !q || (c.t + c.g + c.ls.map(l => l.n).join(' ')).toLowerCase().includes(q);
+}
+
+function drawCards() {
+  $('#chips').innerHTML = G.map(([k, n]) => `<button type="button" data-g="${k}" aria-pressed="${st.g === k}">${n}</button>`).join('');
+  const list = C.filter(match);
+  $('#cards').innerHTML = list.length ? list.map(c => {
+    const d = cnt(c);
+    return `<button type="button" class="card" data-c="${c.id}" aria-pressed="${st.sel === c.id}">
+      <span class="glyph">${K(c.f)}</span>
+      <span class="lv">${esc(c.g)}</span>
+      <h3>${esc(c.t)}</h3>
+      <span class="meta">${c.ls.length}강 · ${mins(c)}분 · ${d ? d + '강 완료' : '아직 시작 전'}</span>
+      <span class="bar"><i style="width:${d / c.ls.length * 100}%"></i></span>
+    </button>`;
+  }).join('') : '<p class="empty">찾는 강의가 없습니다. 다른 낱말로 검색해 보세요.</p>';
+}
+
+function drawCur() {
+  const c = course(st.sel), d = cnt(c);
+  $('#cur').innerHTML = `<span class="lv">${esc(c.g)}</span><h3>${esc(c.t)}</h3>
+    <p class="sub">${c.ls.length}강 · ${mins(c)}분 · ${d}/${c.ls.length} 완료</p>
+    <ol>${c.ls.map((l, i) => {
+      const k = c.id + ':' + i, id = 'd-' + c.id + '-' + i;
+      return `<li class="${st.c === c.id && st.l === i ? 'on' : ''}">
+        <input type="checkbox" id="${id}" data-k="${k}" ${done.has(k) ? 'checked' : ''}>
+        <label for="${id}">${i + 1}. ${esc(l.n)}<small>${l.m}분${l.yt ? ' · 영상' : ''}</small></label>
+        <button type="button" data-play="${i}">보기</button></li>`;
+    }).join('')}</ol>`;
+}
+
+function drawRoad() {
+  $('#steps').innerHTML = C.map(c => `<button type="button" data-c="${c.id}"><span>${esc(c.g)}</span><b>${esc(c.t)}</b><span>${c.ls.length}강</span></button>`).join('');
+  const all = C.reduce((a, c) => a + c.ls.length, 0), m = C.reduce((a, c) => a + mins(c), 0);
+  $('#facts').innerHTML = `<div><b>${C.length}</b><span>강좌</span></div><div><b>${all}</b><span>강의</span></div><div><b>${Math.round(m / 60)}시간</b><span>전체 분량</span></div><div><b>0원</b><span>수강료</span></div>`;
+}
+
+const drawAll = () => { drawBoard(); drawCards(); drawCur(); drawRoad(); $('#q').value = st.q; };
+const redraw = () => { drawBoard(); drawCards(); drawCur(); };
+
+function play(cid, i) {
+  st.c = cid; st.l = i; st.s = 0;
+  redraw();
+  $('.hero').scrollIntoView({block: 'start'});
+}
+
+$('#bx').addEventListener('click', () => {
+  const c = course(st.c), l = c.ls[st.l];
+  if (!l.yt && st.s < steps(l).length - 1) st.s++;
+  else if (st.l < c.ls.length - 1) { st.l++; st.s = 0; }
+  redraw();
+});
+$('#bp1').addEventListener('click', () => {
+  if (st.s > 0) st.s--;
+  else if (st.l > 0) { st.l--; const l = course(st.c).ls[st.l]; st.s = l.yt ? 0 : steps(l).length - 1; }
+  redraw();
+});
+$('#bd').addEventListener('click', () => {
+  const k = st.c + ':' + st.l;
+  done.has(k) ? done.delete(k) : done.add(k);
+  save(); redraw();
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight') $('#bx').click();
+  if (e.key === 'ArrowLeft') $('#bp1').click();
+});
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  st.g = b.dataset.g; drawCards();
+});
+$('#q').addEventListener('input', e => { st.q = e.target.value; drawCards(); });
+$('#cards').addEventListener('click', e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  st.sel = b.dataset.c; drawCards(); drawCur();
+});
+$('#steps').addEventListener('click', e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  st.sel = b.dataset.c; st.g = 'all'; st.q = ''; $('#q').value = '';
+  drawCards(); drawCur();
+  $('#courses').scrollIntoView({block: 'start'});
+});
+$('#cur').addEventListener('change', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  e.target.checked ? done.add(k) : done.delete(k);
+  save(); redraw();
+});
+$('#cur').addEventListener('click', e => {
+  const b = e.target.closest('[data-play]'); if (!b) return;
+  play(st.sel, +b.dataset.play);
+});
+
+addEventListener('claude:export', e => e.detail.setRows('#cur', C.flatMap(c => c.ls.map((l, i) => ({
+  '학년': c.g, '강좌': c.t, '강의': (i + 1) + '. ' + l.n, '분': l.m, '완료': done.has(c.id + ':' + i) ? '예' : '아니요'
+})))));
+
+const h = window.claude?.hot;
+h?.snapshot?.(() => st);
+const start = d => { if (d && d.c && C.some(x => x.id === d.c)) Object.assign(st, d); drawAll(); };
+h?.ready ? h.ready(start) : start(h?.data ?? {});
+}
+</script>
+</body>
+</html>
