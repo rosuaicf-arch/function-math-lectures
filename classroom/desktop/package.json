@@ -1,0 +1,24 @@
+{
+  "name": "classroom-pro",
+  "productName": "ClassroomPro",
+  "version": "2.0.0",
+  "description": "우리 반 학급관리 PRO",
+  "author": "ClassroomPro",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "copy": "node -e \"const f=require('fs');f.rmSync('app',{recursive:true,force:true});f.mkdirSync('app');f.copyFileSync('../index.html','app/index.html');f.cpSync('../fonts','app/fonts',{recursive:true})\"",
+    "start": "npm run copy && electron .",
+    "test": "node store.test.js",
+    "dist": "npm run copy && electron-builder --win --x64"
+  },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "kr.classroom.pro",
+    "electronLanguages": ["ko", "en-US"],
+    "files": ["main.js", "preload.js", "store.js", "app/**"],
+    "win": { "icon": "icon.ico", "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": false, "perMachine": false, "allowElevation": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false, "shortcutName": "우리 반 학급관리 PRO", "artifactName": "ClassroomPro_Setup_${version}.exe", "installerLanguages": ["ko_KR"], "language": "1042" },
+    "portable": { "artifactName": "ClassroomPro_Portable_${version}.exe" }
+  }
+}
