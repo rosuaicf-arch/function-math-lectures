@@ -1,5 +1,5 @@
-// 화면과 동작. 주소의 #이름이 화면을 정합니다 (#home, #scores, #student-아이디 ...).
-{
+// 선생님 화면과 동작, 그리고 모든 화면이 함께 쓰는 조각. 주소의 #이름이 화면을 정합니다 (#home, #scores, #student-아이디 ...).
+// 학생 화면과 가입 승인, 영상·파일 올리기는 student.js에 있습니다.
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
 // 사람이 입력한 글자는 화면에 넣기 전에 반드시 esc를 거칩니다.
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -18,14 +18,17 @@ const ICON = {
   reports: '<path d="M6 3h8l5 5v13H6zM9 12h6M9 16h4"/>',
   materials: '<path d="M3 6h6l2 2h10v12H3zM3 11h18"/>',
   setup: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  play: '<path d="M8 5l11 7-11 7z"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
 };
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const MENU = [['home', '홈'], ['students', '학생 관리'], ['scores', '성적 관리'], ['progress', '진도 관리'], ['homework', '과제 관리'], ['makeups', '보강 관리'], ['consults', '학부모 상담'], ['reports', '자동 보고서'], ['materials', '수업 자료'], ['setup', '설정']];
 const PHONE = { home: '홈', students: '학생', scores: '성적', homework: '과제', consults: '상담' }; // 휴대폰 아래쪽 메뉴
-const DETAIL = { student: ['students', 'students'], test: ['tests', 'scores'], hw: ['homework', 'homework'] }; // 상세 화면: [기록 목록, 돌아갈 화면]
+const DETAIL = { student: ['students', 'students'], test: ['tests', 'scores'], hw: ['homework', 'homework'], post: ['', 'materials'], consent: ['', 'setup'] }; // 상세 화면: [기록 목록, 돌아갈 화면]
 
 // 화면에서 고른 값. 저장하지 않으므로 앱을 다시 열면 처음 값으로 돌아갑니다.
-const ui = { cls: '', day: '', stab: 'book', status: '재원', q: '', type: '', htab: 'hw', wrongAll: false, rep: {} };
+const ui = { cls: '', day: '', stab: 'book', status: '재원', q: '', type: '', htab: 'hw', wrongAll: false, rep: {}, kind: '', pcls: '', mtab: 'post' };
+const STUDENT_ONLY = ['loading', 'start', 'login', 'join', 'wait', 'lessons', 'my'];
 let route = 'home', arg = '', shownDay = today(), drawnOn = today();
 
 // ── 화면 조각 ──
@@ -70,38 +73,50 @@ function undoable(msg, change) {
   const before = JSON.stringify(db);
   change(); put();
   const d = DETAIL[route];
-  if (d && !find(d[0], arg)) location.replace('#' + d[1]); else render(); // 보던 기록이 없어졌으면 목록으로
+  if (d?.[0] && !find(d[0], arg)) location.replace('#' + d[1]); else render(); // 보던 기록이 없어졌으면 목록으로
   toast(msg, before);
 }
 
 // ── 입력 창 ──
-// fields: [이름, 라벨, 종류, { req 필수, list 고를 값, hints 추천 값, ph 예시, rows 줄 수 }]
-function form(title, fields, v, onSave, { onDelete, extra = '', ok = '저장' } = {}) {
+// fields: [이름, 라벨, 종류, { req 필수, list 고를 값, hints 추천 값, ph 예시, rows 줄 수, hint 설명, ac 자동 완성, now 지금 파일 }]
+// onSave가 글을 돌려주거나 실패하면 그 까닭을 보여 주고 창을 닫지 않습니다. 서버에 보내는 일이면 끝날 때까지 기다립니다.
+function form(title, fields, v, onSave, { onDelete, extra = '', ok = '저장', del = '삭제' } = {}) {
   const d = $('#dlg');
   d.innerHTML = `<form method="dialog" novalidate><h2>${esc(title)}</h2>${fields.map(([n, label, type, o = {}]) => {
     const id = 'f-' + n, val = v[n] ?? '';
     if (type === 'days') return `<fieldset><legend>${label}</legend>${[...DAYS].map((x, i) => `<label class="day"><input type="checkbox" name="${n}" value="${i}"${(val || []).includes(i) ? ' checked' : ''}><span>${x}</span></label>`).join('')}</fieldset>`;
     const ctl = type === 'select' ? `<select id="${id}" name="${n}">${opts(o.list, val)}</select>`
       : type === 'area' ? `<textarea id="${id}" name="${n}" rows="${o.rows || 4}" placeholder="${esc(o.ph)}">${esc(val)}</textarea>`
-      : `<input id="${id}" name="${n}" type="${type}" value="${esc(val)}" placeholder="${esc(o.ph)}" autocomplete="off"${type === 'number' ? ' inputmode="decimal" min="1"' : ''}${o.hints ? ` list="${id}-l"` : ''}>${o.hints ? `<datalist id="${id}-l">${o.hints.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}`;
-    return `<label for="${id}">${label}${o.req ? '<small> 필수</small>' : ''}</label>${ctl}`;
-  }).join('')}${extra}<p class="err" role="alert"></p><div class="foot">${onDelete ? '<button type="button" class="del">삭제</button>' : ''}<span></span><button type="button" class="cancel">취소</button><button class="pri">${ok}</button></div></form>`;
+      : type === 'file' ? `<div class="pick"><label class="btn">${o.now ? '다른 파일로 바꾸기' : '파일 고르기'}<input id="${id}" name="${n}" type="file"></label><span>${esc(o.now || '고른 파일 없음')}</span></div>`
+      : `<input id="${id}" name="${n}" type="${type}" value="${esc(val)}" placeholder="${esc(o.ph)}" autocomplete="${o.ac || 'off'}"${o.ac === 'username' ? ' autocapitalize="none" spellcheck="false"' : ''}${type === 'number' ? ' inputmode="decimal" min="1"' : ''}${o.hints ? ` list="${id}-l"` : ''}>${o.hints ? `<datalist id="${id}-l">${o.hints.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}`;
+    return `<label for="${id}">${label}${o.req ? '<small> 필수</small>' : ''}</label>${ctl}${o.hint ? `<p class="hint">${o.hint}</p>` : ''}`;
+  }).join('')}${extra}<p class="err" role="alert"></p><div class="foot">${onDelete ? `<button type="button" class="del">${del}</button>` : ''}<span></span><button type="button" class="cancel">취소</button><button class="pri">${ok}</button></div></form>`;
   const f = $('form', d), err = t => $('.err', d).textContent = t;
   let typed = false;
-  f.oninput = () => typed = true;
-  d.oncancel = e => { if (typed) { e.preventDefault(); err('저장하지 않은 내용이 있습니다. 저장이나 취소를 눌러 주세요.'); } };
+  f.oninput = e => { typed = true; if (e.target.type === 'file') $('.pick span', f).textContent = e.target.files[0]?.name || '고른 파일 없음'; };
+  // 쓰던 글이 있으면 Esc나 뒤로 가기로 닫히지 않습니다. 날짜 칸에서는 Esc가 두 번 전해지므로 키를 누를 때 바로 막습니다.
+  const stay = e => { if (typed) { e.preventDefault(); err('저장하지 않은 내용이 있습니다. 저장이나 취소를 눌러 주세요.'); } };
+  d.oncancel = stay;
+  f.onkeydown = e => { if (e.key === 'Escape') stay(e); };
   $('.cancel', d).onclick = () => d.close();
   if (onDelete) $('.del', d).onclick = () => { d.close(); onDelete(); };
-  f.onsubmit = e => {
+  f.onsubmit = async e => {
     e.preventDefault();
-    const out = {};
+    const out = {}, b = $('.pri', f);
+    if (b.disabled) return;
     for (const [n, label, type, o = {}] of fields) {
-      out[n] = type === 'days' ? $$(`[name=${n}]:checked`, f).map(x => +x.value) : f.elements[n].value.trim();
+      out[n] = type === 'days' ? $$(`[name=${n}]:checked`, f).map(x => +x.value) : type === 'file' ? f.elements[n].files[0] : type === 'password' ? f.elements[n].value : f.elements[n].value.trim();
       const bad = o.req && !out[n] ? '비어 있습니다' : type === 'number' && !(+out[n] > 0) ? '0보다 큰 수여야 합니다' : '';
       if (bad) { err(`${label}: ${bad}.`); f.elements[n].focus(); return; }
       if (type === 'number') out[n] = +out[n];
     }
-    const msg = onSave(out);
+    let msg = onSave(out);
+    if (msg instanceof Promise) {
+      b.disabled = true; b.textContent = '처리하는 중'; err('');
+      msg = await msg.catch(x => x.message);
+      b.disabled = false; b.textContent = ok;
+      if (!d.open || !f.isConnected) { if (msg) toast(msg); return; } // 기다리는 사이 창을 닫았거나 다른 창을 열었으면 실패만 알립니다.
+    }
     if (msg) err(msg); else d.close();
   };
   if (!d.open) d.showModal();
@@ -168,16 +183,19 @@ const views = {
     // 지난 2주 안에 마감된 과제 가운데 검사 결과가 빈 것
     const unchecked = db.homework.filter(h => inRange(h.due, addDays(T, -14), T) && active(h.classId).some(s => s.joined <= h.due && !h.status[s.id])).length;
     const lastT = db.tests.filter(t => testStats(t).n).sort((a, b) => b.date.localeCompare(a.date))[0];
+    const served = net.me?.role === 'teacher' && (!cloud.demo || db.sample); // 체험판의 가상 학생은 예시 기록과 함께 있을 때만 홈에 보여 줍니다.
     const sub = {
       students: `재원 ${active().length}명`, scores: lastT ? `최근 평균 ${r1(testStats(lastT).avg)}/${lastT.max}` : '테스트 없음',
       progress: `${db.units.filter(u => u.done).length}/${db.units.length} 단원 완료`, homework: `남은 오답 ${db.wrongs.filter(w => !w.done).length}개`, makeups: `예정 ${next.length}건`,
-      consults: `이번 달 ${db.consults.filter(c => c.date.startsWith(T.slice(0, 7))).length}건`, reports: '개인별 PDF 성적표', materials: `자료 ${db.materials.length}개`,
+      consults: `이번 달 ${db.consults.filter(c => c.date.startsWith(T.slice(0, 7))).length}건`, reports: '개인별 PDF 성적표', materials: served ? `학생에게 올린 것 ${net.posts.length}개` : `자료 ${db.materials.length}개`,
     };
     const notes = [
       brokenCopy && ['저장된 기록을 읽지 못해 예시를 보여 주고 있습니다. 원래 기록은 지우지 않았습니다.', btn('broken', '원래 기록 내려받기')],
-      preview && ['미리보기입니다. 실제 학생 정보는 넣지 마세요.', ''],
+      served && waiting().length && [`앱 가입 신청이 ${waiting().length}건 있습니다.`, btn('go-app', '확인하기', '', 'pri')],
+      preview && !db.sample && ['미리보기입니다. 실제 학생 정보는 넣지 마세요.', ''],
       inSafari && !preview && ["사파리 창에서만 쓰면 기록이 지워질 수 있습니다. 공유 버튼에서 '홈 화면에 추가'한 뒤, 홈 화면의 앱에서 입력을 시작하세요.", ''],
-      db.sample && ['지금 보이는 학생과 점수는 모두 가상 예시입니다.', btn('start-fresh', '예시 지우고 시작')],
+      db.sample && [`지금 보이는 학생과 점수는 모두 가상 예시입니다.${preview ? ' 실제 학생 정보는 넣지 마세요.' : ''}`, btn('start-fresh', '예시 지우고 시작')],
+      db.sample && [cloud.demo ? '학생이 보는 화면도 체험할 수 있습니다.' : '학생이면 학생 화면으로 들어가 주세요.', btn('side', cloud.demo ? '학생 화면 보기' : '학생 화면으로', 'student')],
       !db.sample && db.students.length && !(db.lastBackup >= addDays(T, -7)) && [`${db.lastBackup ? '마지막 백업이 7일을 넘었습니다.' : '아직 백업한 적이 없습니다.'} 기록은 이 기기에만 있습니다.`, btn('backup', '지금 백업')],
     ].filter(Boolean);
     return `<section class="top"><div class="brand"><span class="logo">ƒ</span><div><h1>FUNCTION</h1><p>${esc(db.settings.academy || '수학 강사 통합 관리')}</p></div><a href="#setup" class="gear" aria-label="설정">${icon('setup')}</a></div>
@@ -193,15 +211,17 @@ const views = {
   },
 
   students() {
-    if (!db.classes.length) return head('학생 관리') + needClass();
-    const tabs = chips('stab', [['book', '출석부'], ['list', '학생 명단']], ui.stab, '보기'), add = btn('student-edit', '학생 추가', '', 'pri');
+    const n = net.me?.role === 'teacher' ? waiting().length : 0, tabs = chips('stab', [['book', '출석부'], ['list', '학생 명단'], ['app', `앱 가입${n ? ` ${n}` : ''}`]], ui.stab, '보기');
+    if (ui.stab === 'app') return appTab(tabs);
+    if (!db.classes.length) return head('학생 관리') + tabs + needClass();
+    const add = btn('student-edit', '학생 추가', '', 'pri');
     if (ui.stab === 'list') return head('학생 관리', btn('roster', '엑셀에서 붙여넣기') + add) + tabs + clsChips()
       + `<div class="filter"><input id="q" type="search" placeholder="이름이나 학교로 찾기" aria-label="학생 찾기" value="${esc(ui.q)}"><select id="status" aria-label="재원 상태">${opts(STATUS.map(x => [x, `${x} ${db.students.filter(s => s.status === x).length}명`]), ui.status)}</select></div><div id="found">${foundStudents()}</div>`;
 
-    const day = shownDay = ui.day || today(), list = dayStudents(day, ui.cls), rec = db.attendance[day] || {}, n = k => list.filter(s => rec[s.id] === k).length, left = list.filter(s => !rec[s.id]).length;
+    const day = shownDay = ui.day || today(), list = dayStudents(day, ui.cls), rec = db.attendance[day] || {}, count = k => list.filter(s => rec[s.id] === k).length, left = list.filter(s => !rec[s.id]).length;
     return head('학생 관리', add) + tabs + clsChips('이날 수업')
       + `<div class="filter day-nav">${btn('day', '이전 날', -1)}<input id="day" type="date" value="${day}" aria-label="날짜">${btn('day', '다음 날', 1)}</div>`
-      + (list.length ? `<div class="sum"><p><b>${showDay(day)}</b> 출석 ${n('출석')}, 지각 ${n('지각')}, 결석 ${n('결석')}, 미입력 ${left}</p>${left ? btn('att-all', '미입력 모두 출석') : ''}</div>
+      + (list.length ? `<div class="sum"><p><b>${showDay(day)}</b> 출석 ${count('출석')}, 지각 ${count('지각')}, 결석 ${count('결석')}, 미입력 ${left}</p>${left ? btn('att-all', '미입력 모두 출석') : ''}</div>
         <ul class="list">${list.map(s => {
           const mk = rec[s.id] === '결석' && db.makeups.find(m => m.studentId === s.id && m.absent === day);
           return `<li><div><b>${stuLink(s.id)}</b><span>${esc(className(s.classId))}</span></div>${rec[s.id] === '결석' ? (mk ? btn('makeup-edit', mk.done ? '보강 완료' : `보강 ${shortDay(mk.date)}`, mk.id) : btn('makeup-for', '보강 잡기', s.id)) : ''}${seg('att', s.id, ATT, rec[s.id], `${s.name} 출결`)}</li>`;
@@ -303,15 +323,18 @@ const views = {
   },
 
   materials() {
+    const tabs = chips('mtab', [['post', '학생에게 올린 것'], ['own', '나만 보는 자료']], ui.mtab, '보기');
+    if (ui.mtab === 'post') return postTab(tabs);
     const list = db.materials.filter(m => !ui.cls || !m.classId || m.classId === ui.cls);
-    return head('수업 자료', btn('material-edit', '자료 추가', '', 'pri')) + clsChips()
+    return head('수업 자료', btn('material-edit', '자료 추가', '', 'pri')) + tabs + clsChips()
       + (list.length ? `<ul class="list">${list.map(m => `<li><div><b>${esc(m.title)}</b><span>${facts([m.kind, m.classId ? className(m.classId) : '모든 반', m.memo])}</span></div>${/^https?:\/\//i.test(m.link) ? `<a class="btn" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">열기</a>` : ''}${btn('material-edit', '고치기', m.id)}</li>`).join('')}</ul>` : empty('자료가 없습니다. 구글 드라이브 같은 곳의 링크를 모아 둘 수 있습니다.'));
   },
 
   setup() {
     return head('설정') + `<section><h2>학원 정보</h2><p>${facts([db.settings.academy, db.settings.teacher && `${db.settings.teacher} 선생님`]) || '아직 입력하지 않았습니다.'}</p><p class="hint">성적표에 들어갑니다.</p>${btn('info', '고치기')}</section>
       <section><h2>반</h2>${db.classes.length ? `<ul class="list">${db.classes.map(c => `<li><div><b>${esc(c.name)}</b><span>${facts([c.days.map(d => DAYS[d]).join('·'), c.time, `재원 ${active(c.id).length}명`])}</span></div>${btn('class-edit', '고치기', c.id)}</li>`).join('')}</ul>` : ''}${btn('class-edit', '반 추가', '', 'pri')}</section>
-      <section><h2>백업</h2><p>모든 기록은 이 기기에만 저장됩니다. 브라우저 기록을 지우거나 기기를 바꾸면 사라지므로 일주일에 한 번은 백업해 주세요. 다른 기기에서 백업 파일을 불러오면 그 기기로 옮겨집니다.</p><p>마지막 백업: ${showDay(db.lastBackup) || '없음'}</p>
+      ${shareSetup()}
+      <section><h2>백업</h2><p>학생, 출결, 성적 같은 기록은 이 기기에만 저장됩니다. 브라우저 기록을 지우거나 기기를 바꾸면 사라지므로 일주일에 한 번은 백업해 주세요. 다른 기기에서 백업 파일을 불러오면 그 기기로 옮겨집니다.</p><p>마지막 백업: ${showDay(db.lastBackup) || '없음'}</p>
       <div class="acts">${btn('backup', '백업 파일 저장', '', 'pri')}<label class="btn">백업 불러오기<input id="restore" type="file" accept=".json,application/json"></label></div>
       <p class="hint">백업 파일에는 학생 이름과 연락처가 들어 있습니다. 남에게 보내거나 공개된 곳에 올리지 마세요.</p></section>
       <section><h2>처음부터</h2><p>학생과 기록을 모두 지웁니다.</p>${btn('start-fresh', '모두 지우고 새로 시작', '', 'del')}</section>`;
@@ -541,26 +564,29 @@ function render() {
   // 다시 그린 뒤에도 누르던 단추에 초점이 남도록 기억합니다.
   const f = document.activeElement, spot = f && main.contains(f) && (f.id ? '#' + CSS.escape(f.id) : ['act', 'chg', 'id', 'v'].filter(k => f.dataset[k] != null).map(k => `[data-${k}="${CSS.escape(f.dataset[k])}"]`).join(''));
   $$('[data-nav]').forEach(a => a.dataset.nav === on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  main.innerHTML = '<p class="savewarn" role="alert">기록을 저장하지 못하고 있습니다. 창을 닫으면 지금 넣은 내용이 사라집니다. 비공개 창인지, 저장 공간이 남았는지 확인해 주세요.</p>' + views[route]();
-  document.body.classList.toggle('nosave', saveError);
+  document.body.classList.toggle('stu', side !== 'teacher');
+  main.innerHTML = demoBar() + '<p class="savewarn" role="alert">기록을 저장하지 못하고 있습니다. 창을 닫으면 지금 넣은 내용이 사라집니다. 비공개 창인지, 저장 공간이 남았는지 확인해 주세요.</p>' + views[route]();
+  document.body.classList.toggle('nosave', saveError && side === 'teacher');
   $$('.chips', main).forEach(c => { const p = $('[aria-pressed=true]', c); if (p) c.scrollLeft = p.offsetLeft - c.offsetLeft - 40; });
   if (spot) $(spot, main)?.focus({ preventScroll: true });
   drawnOn = today();
 }
-function go() {
-  const m = location.hash.slice(1).match(/^([a-z]+)(?:-([a-z0-9]+))?$/i);
-  route = m && Object.hasOwn(views, m[1]) ? m[1] : 'home'; arg = m?.[2] || '';
-  render(); scrollTo(0, 0);
+function pick() {
+  const m = location.hash.slice(1).match(/^([a-z]+)(?:-([a-z0-9-]+))?$/i), name = m?.[1];
+  if (name === 'join' && side !== 'student') { setSide('student'); pull(); } // 선생님이 보낸 가입 주소로 들어온 학생
+  route = side === 'teacher' ? (Object.hasOwn(views, name) && !STUDENT_ONLY.includes(name) ? name : 'home') : studentRoute(name);
+  arg = m?.[2] || '';
 }
+function go() { pick(); render(); scrollTo(0, 0); }
 addEventListener('hashchange', () => { go(); $('#main').focus({ preventScroll: true }); });
 // 다른 창에서 고친 내용을 받아 와 서로 덮어쓰지 않게 합니다.
-addEventListener('storage', e => { if (e.key === KEY && e.newValue) { load(); render(); } });
+addEventListener('storage', e => { if (e.key === KEY && e.newValue && side === 'teacher') { load(); render(); } });
 // 켜 둔 채 날짜가 바뀌면 다시 열었을 때 오늘 화면으로 고칩니다.
-document.addEventListener('visibilitychange', () => { if (!document.hidden && drawnOn !== today()) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && drawnOn !== today() && side === 'teacher') render(); });
 
-load(); go();
+Object.assign(views, shareViews); Object.assign(acts, shareActs);
+load(); go(); pull();
 if (!preview) {
   navigator.storage?.persist?.().catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-}
 }
