@@ -1,0 +1,59 @@
+name: 학급관리 PRO Windows 점검
+on:
+  push:
+    branches: [claude/brave-hopper-17k9j7]
+    paths: ['classroom/**', '.github/workflows/classroom-windows.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: classroom/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - name: exe 만들기
+        run: npm run dist
+      - name: 설치
+        run: |
+          $p = Start-Process dist/ClassroomPro_Setup_2.0.0.exe -ArgumentList '/S' -PassThru
+          if (-not $p.WaitForExit(180000)) { throw '설치가 끝나지 않음' }
+          $exe = "$env:LOCALAPPDATA/Programs/ClassroomPro/ClassroomPro.exe"
+          if (-not (Test-Path $exe)) { throw "설치된 파일 없음 (종료 코드 $($p.ExitCode))" }
+          Get-ChildItem "$env:USERPROFILE/Desktop", "$env:APPDATA/Microsoft/Windows/Start Menu/Programs" -Filter *.lnk | Select-Object -Expand Name
+      - name: 설치본 자가 점검
+        run: |
+          $env:CLASSROOM_DATA = "$env:RUNNER_TEMP/t-setup"; mkdir $env:CLASSROOM_DATA | Out-Null
+          $p = Start-Process "$env:LOCALAPPDATA/Programs/ClassroomPro/ClassroomPro.exe" -ArgumentList '--selftest' -PassThru
+          $ok = $p.WaitForExit(120000)
+          Get-Content "$env:CLASSROOM_DATA/selftest.log" -Encoding utf8
+          if (-not $ok -or $p.ExitCode -ne 0) { throw "점검 실패 (끝남: $ok, 코드: $($p.ExitCode))" }
+      - name: 포터블 자가 점검
+        if: always()
+        run: |
+          $env:CLASSROOM_DATA = "$env:RUNNER_TEMP/t-portable"; mkdir $env:CLASSROOM_DATA | Out-Null
+          $t = Get-Date; $p = Start-Process dist/ClassroomPro_Portable_2.0.0.exe -ArgumentList '--selftest' -PassThru
+          $ok = $p.WaitForExit(180000); "걸린 시간 $([int]((Get-Date) - $t).TotalSeconds)초"
+          Get-Content "$env:CLASSROOM_DATA/selftest.log" -Encoding utf8
+          if (-not $ok -or (Select-String -Quiet FAIL "$env:CLASSROOM_DATA/selftest.log")) { throw "점검 실패 (끝남: $ok)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/t-*/selftest.*
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: exe
+          retention-days: 7
+          compression-level: 0
+          path: classroom/desktop/dist/*.exe
