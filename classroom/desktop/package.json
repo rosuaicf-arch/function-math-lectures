@@ -12,13 +12,45 @@
     "test": "node store.test.js",
     "dist": "npm run copy && electron-builder --win --x64"
   },
-  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
   "build": {
     "appId": "kr.classroom.pro",
-    "electronLanguages": ["ko", "en-US"],
-    "files": ["main.js", "preload.js", "store.js", "app/**"],
-    "win": { "icon": "icon.ico", "target": ["nsis", "portable"] },
-    "nsis": { "oneClick": false, "perMachine": false, "allowElevation": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false, "shortcutName": "우리 반 학급관리 PRO", "artifactName": "ClassroomPro_Setup_${version}.exe", "installerLanguages": ["ko_KR"], "language": "1042" },
-    "portable": { "artifactName": "ClassroomPro_Portable_${version}.exe" }
+    "electronLanguages": [
+      "ko",
+      "en-US"
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "store.js",
+      "app/**"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "우리 반 학급관리 PRO",
+      "artifactName": "ClassroomPro_Setup_${version}.exe",
+      "installerLanguages": [
+        "ko_KR"
+      ],
+      "language": "1042"
+    },
+    "portable": {
+      "artifactName": "ClassroomPro_Portable_${version}.exe"
+    },
+    "publish": null
   }
 }
