@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 반 학급관리</title>
+<style>
+:root{color-scheme:light;--navy:#1B2A4A;--navy2:#2A3C63;--bg:#F8F7F3;--card:#fff;--line:#E4E1D8;--soft:#F1EFE8;--mut:#5F6C84;--blue:#2F6FB5;--bluebg:#EAF1FA;--org:#B84E14;--orgbg:#FBEDE3;--grn:#23704F;--grnbg:#E6F3EC;--pur:#6B46A3;--purbg:#F0EAF8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--navy);font:15px/1.55 Pretendard,"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #7FA8DA;outline-offset:1px}
+h1,h2,h3,p{margin:0}
+#app{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:100%}
+nav{background:var(--navy);color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow:auto}
+nav .brand{padding:0 10px 18px}nav .brand b{display:block;font-size:19px;letter-spacing:-.4px}nav .brand span{color:#C9D1E0;font-size:13px}
+nav button{background:none;border:0;color:#D5DCE9;text-align:left;padding:10px 12px;border-radius:10px;flex:none;min-height:44px}
+nav button:hover{background:var(--navy2)}nav button[aria-current=page]{background:#fff;color:var(--navy);font-weight:700}
+nav .sp{flex:1}
+main{padding:26px 30px 60px;max-width:1280px;width:100%}
+.head{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:18px}
+.head h1{font-size:26px;letter-spacing:-.7px;margin-right:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:17px;letter-spacing:-.3px;margin-bottom:10px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hint{color:var(--mut);font-size:13.5px}
+.b{background:#fff;border:1px solid #CFCBC0;border-radius:10px;padding:7px 13px;min-height:40px}
+.b:hover{background:var(--soft)}.b.p{background:var(--navy);border-color:var(--navy);color:#fff}.b.p:hover{background:var(--navy2)}
+.b.s{min-height:32px;padding:3px 10px;font-size:13.5px}.b.d{color:var(--org)}.b:disabled{opacity:.45;cursor:default}
+input,select,textarea{background:#fff;border:1px solid #CFCBC0;border-radius:10px;padding:7px 10px;min-height:40px}
+input[type=checkbox]{min-height:0;width:19px;height:19px;accent-color:var(--navy);vertical-align:-4px;margin:0 4px 0 0}
+textarea{width:100%;min-height:110px;resize:vertical;line-height:1.7}
+.f{display:grid;gap:4px;font-size:13.5px;color:var(--mut)}.f>*{color:var(--navy);font-size:15px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--soft);padding:4px;border-radius:12px}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:9px;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
+.tile{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;text-align:left;min-height:62px}
+.tile:hover{border-color:var(--navy)}
+.tile i{font-style:normal;color:var(--mut);font-size:13px;margin-right:4px}.tile b{font-size:16px}.tile span{display:block;font-size:13px;color:var(--mut)}
+.k-blue{background:var(--bluebg)!important;color:#23518A}.k-org{background:var(--orgbg)!important;color:#93400F}.k-grn{background:var(--grnbg)!important;color:var(--grn)}.k-pur{background:var(--purbg)!important;color:var(--pur)}
+.tile.k-blue span,.tile.k-org span,.tile.k-grn span,.tile.k-pur span{color:inherit;font-weight:700}
+.tag{display:inline-block;border-radius:7px;padding:1px 8px;font-size:13px;background:var(--soft);white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:700;white-space:nowrap}
+.mx th,.mx td{padding:4px 3px;text-align:center;border:1px solid var(--line);font-size:13px;min-width:26px}
+.mx td:first-child,.mx th:first-child{text-align:left;padding:4px 8px;white-space:nowrap;min-width:92px;position:sticky;left:0;background:#fff}
+.mx .off{background:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stats>div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+.stats span{color:var(--mut);font-size:13.5px}.stats b{display:block;font-size:29px;line-height:1.2;letter-spacing:-.8px}.stats b small{font-size:15px;font-weight:500;color:var(--mut);letter-spacing:0}
+ul.l{list-style:none;margin:0;padding:0}ul.l li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}ul.l li:first-child{border:0}ul.l .g{flex:1 1 200px}
+.note{background:#FFF8E1;border:1px solid #EBD9A0;border-radius:12px;padding:10px 14px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:#5C4707}.note span{flex:1 1 260px}
+.empty{padding:22px;text-align:center;color:var(--mut);background:var(--soft);border-radius:12px}
+.rgrid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
+.names{display:flex;flex-wrap:wrap;gap:5px;max-height:240px;overflow:auto}
+.names button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:4px 9px;min-height:34px;font-size:14px}.names button[aria-pressed=true]{background:var(--navy);color:#fff}
+.names button.done::after{content:" ✓";color:var(--blue)}.names button.done[aria-pressed=true]::after{color:#fff}
+/* 리포트 용지 */
+.paper{background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden;max-width:794px;font-size:14px}
+.paper header{background:var(--navy);color:#fff;padding:22px 30px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.paper header p{color:#C9D1E0;font-size:13px}.paper header h2{font-size:28px;letter-spacing:-.8px;line-height:1.25}.paper header h2 small{font-size:16px;font-weight:500;color:#C9D1E0}
+.paper .in{padding:20px 30px 22px;display:grid;gap:17px}.paper h3{font-size:16px;margin-bottom:7px}
+.paper .bx{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+.paper .n{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.paper .n span{font-size:12.5px;color:var(--mut)}.paper .n b{display:block;font-size:22px;line-height:1.2}
+.paper td,.paper th{padding:5px 8px}.paper tr:last-child td{border:0}
+.paper .cm{white-space:pre-wrap;line-height:1.75;min-height:50px}
+.paper footer{display:flex;justify-content:space-between;color:var(--mut);font-size:12.5px;border-top:1px solid var(--line);margin:0 30px;padding:10px 0 16px}
+.lv{display:inline-grid;grid-auto-flow:column;gap:3px;margin-right:8px;vertical-align:1px}.lv i{width:15px;height:8px;border-radius:3px;background:#E3E0D6}.lv i.on{background:var(--blue)}
+.seats{display:grid;gap:8px}.seats div{border:1px solid var(--line);background:#fff;border-radius:10px;text-align:center;padding:10px 4px;min-height:52px;font-weight:700}.seats div.x{visibility:hidden}
+.board{background:var(--navy);color:#fff;text-align:center;border-radius:10px;padding:6px;margin-bottom:12px}
+.pick{font-size:clamp(44px,9vw,92px);font-weight:800;text-align:center;padding:20px 0;letter-spacing:-2px;line-height:1.2}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:12px;padding:10px 18px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw}#toast.on{opacity:1}
+#cover{position:fixed;inset:0;background:var(--navy);color:#fff;z-index:99;display:grid;place-content:center;text-align:center;gap:10px;border:0;width:100%}#cover[hidden]{display:none}#cover b{font-size:clamp(34px,6vw,64px)}#cover span{color:#C9D1E0}
+dialog{border:0;border-radius:18px;padding:22px 24px;width:min(680px,94vw);color:var(--navy);max-height:90vh;overflow:auto}dialog::backdrop{background:#1b2a4a88}dialog h2{font-size:19px;margin-bottom:6px}dialog .row.end{justify-content:flex-end;margin-top:16px}
+#print{display:none}
+@media(max-width:900px){#app{display:block}nav{position:sticky;height:auto;flex-direction:row;padding:8px 12px;z-index:9;align-items:center;gap:2px}nav .brand,nav .sp{display:none}nav button{padding:8px 11px;white-space:nowrap}main{padding:18px 16px 60px}.two,.rgrid{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}input,select,textarea{font-size:16px}}
+@media(max-width:560px){.paper .n{grid-template-columns:repeat(3,minmax(0,1fr))}.paper header,.paper .in{padding-left:18px;padding-right:18px}.paper footer{margin:0 18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{@page{size:A4;margin:0}html,body{height:auto;background:#fff}#app,#toast,#cover,dialog{display:none!important}#print{display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}#print .paper{border:0;border-radius:0;max-width:none;min-height:296mm;break-after:page;overflow:visible}#print .paper:last-child{break-after:auto}#print .paper tr,#print .paper section.k{break-inside:avoid}#print .paper .n{grid-template-columns:repeat(6,minmax(0,1fr))}#print .plain{padding:14mm}}
+</style>
+</head>
+<body>
+<div id="app"><nav id="nav" aria-label="메뉴"></nav><main id="main"></main></div>
+<div id="print"></div><div id="toast" role="status"></div>
+<button id="cover" hidden><b>잠시 기다려 주세요</b><span>누르면 화면이 다시 나옵니다</span></button>
+<dialog id="dlg"></dialog>
+<script>
+{
+'use strict';
+const VER='1.0', KEY='class-manager-v1';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const D=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date());
+const DOW='일월화수목금토', md=s=>{const d=D(s);return `${d.getMonth()+1}.${d.getDate()} ${DOW[d.getDay()]}`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const KINDS=['결석','지각','조퇴','결과'], WHY=['질병','출석인정','미인정','기타'], CNT=['출석','결석','지각','조퇴','결과','체험학습'];
+const SCALES={'3':['잘함','보통','노력요함'],'4':['매우잘함','잘함','보통','노력요함']};
+const SUBJ=['국어','수학','사회','과학','영어','도덕','실과','체육','음악','미술','바른 생활','슬기로운 생활','즐거운 생활','창체'];
+const CATS=['학습','생활','교우관계','칭찬','창체','상담'];
+const HOL={'03-01':'삼일절','05-05':'어린이날','06-06':'현충일','08-15':'광복절','10-03':'개천절','10-09':'한글날','12-25':'성탄절','01-01':'새해 첫날'};
+
+/* ───── 자료 ───── */
+const blank=()=>{const n=new Date(),y=n.getMonth()>=2?n.getFullYear():n.getFullYear()-1;return{v:1,demo:false,
+ cls:{school:'',grade:'',ban:'',teacher:'',start:y+'-03-02',sem2:y+'-08-24',end:iso(new Date(y+1,2,0)),trip:'',limit:500},
+ closed:[],open:[],st:[],att:{},ev:[],hw:[],notes:[],rep:{},life:{},lastBackup:'',sec:{att:1,ev:1,hw:1,note:1}}};
+const demo=()=>{const s=blank(),y=+s.cls.start.slice(0,4);s.demo=true;Object.assign(s.cls,{school:'예시초등학교',grade:'4',ban:'2',teacher:'예시 선생님',trip:20});
+ s.closed=[{id:uid(),a:y+'-07-25',b:y+'-08-23',n:'여름방학'}];
+ '강하늘 여,고은찬 남,김도담 남,김새봄 여,나온유 여,문바다 남,박가람 남,박이슬 여,배한결 남,서다온 여,송아름 여,신우주 남,안초롱 여,오로운 남,유나래 여,윤슬기 여,이든솔 남,이하랑 남,임보람 여,장마루 남,정다솜 여,조은결 여,최한별 남,한누리 남'.split(',').forEach((x,i)=>{const[n,g]=x.split(' ');s.st.push({id:'d'+(i+1),no:i+1,name:n,sex:g,from:'',to:'',memo:''})});
+ const old=S;S=s;let d=today(),ds=[];while(ds.length<45&&d>=s.cls.start){if(isDay(d))ds.push(d);d=add(d,-1)}S=old;
+ const at=i=>ds[Math.min(i,ds.length-1)]||today();
+ [[0,3,'결석','질병','감기',0],[0,9,'지각','질병','병원 진료',1],[1,3,'결석','질병','감기',0],[4,12,'결석','체험학습','가족 여행',0],[5,12,'결석','체험학습','가족 여행',0],[7,18,'조퇴','질병','복통',1],[10,6,'지각','미인정','늦잠',1],[13,21,'결석','출석인정','경조사',1],[16,15,'결과','질병','보건실',1],[20,2,'결석','질병','독감',1]].forEach(([i,n,k,r,m,doc])=>{(s.att[at(i)]??={})['d'+n]={k,r,m,doc:!!doc}});
+ const vals=(f)=>Object.fromEntries(s.st.map((x,i)=>[x.id,f(i)]).filter(x=>x[1]!==''));
+ const a4=SCALES[4],a3=SCALES[3];
+ s.ev=[{id:'e1',subj:'국어',title:'인물의 마음을 짐작하며 이야기 읽기',date:at(12),scale:'4',vals:vals(i=>a4[[0,1,1,2,0,1,3,1][i%8]])},{id:'e2',subj:'수학',title:'분수의 덧셈과 뺄셈',date:at(8),scale:'score',max:20,vals:vals(i=>[18,15,20,12,17,19,9,16,14][i%9])},{id:'e3',subj:'과학',title:'물의 상태 변화 관찰하고 기록하기',date:at(5),scale:'3',vals:vals(i=>a3[[0,1,0,0,2,1][i%6]])},{id:'e4',subj:'체육',title:'음악에 맞추어 표현 활동하기',date:at(1),scale:'3',vals:vals(i=>i<15?a3[[0,1,0][i%3]]:'')}].map(e=>({...e,rpt:true,alias:''}));
+ s.hw=[{id:'h1',title:'수학 익힘 72–73쪽',type:'과제',date:at(2),vals:vals(i=>[4,13].includes(i)?'x':i==8?'l':'o')},{id:'h2',title:'현장체험학습 참가 동의서',type:'회신',date:at(1),vals:vals(i=>[2,6,17].includes(i)?'x':'o')},{id:'h3',title:'독서록 1편',type:'과제',date:at(6),vals:vals(i=>i%11==5?'x':'o')}];
+ s.notes=[['d1',2,'교우관계','짝이 준비물을 가져오지 않자 먼저 색연필을 나누어 씀.',1],['d1',9,'학습','모둠 토의에서 친구 의견을 정리하여 발표함.',1],['d3',3,'학습','분수 문제를 그림으로 바꾸어 친구에게 설명함.',1],['d7',4,'생활','급식 후 스스로 자리를 정리하고 바닥의 휴지를 주움.',1],['d7',8,'상담','보호자 전화 상담. 수학 자신감이 낮아 가정에서 하루 한 쪽씩 복습하기로 함.',0],['d10',1,'칭찬','일주일 동안 1인 1역(창문 관리)을 빠짐없이 수행함.',1],['d15',6,'창체','학급 회의에서 놀이 규칙을 제안하고 이유를 들어 말함.',1]].map(([sid,i,cat,text,share])=>({id:uid(),sid,date:at(i),cat,text,share:!!share}));
+ return s};
+let S=blank(),U={p:'today',day:today(),k:'결석',r:'질병',av:'day',mon:today().slice(0,7),ev:'',hw:'',nq:'',nc:'',ns:'',sid:'',per:'month',anc:today(),a:'',b:'',life:'',pick:'',used:[],grp:null,size:4,cols:6,seat:null,skip:true,tool:'pick'};
+let store=true,undo=[];
+const isDay=d=>{if(S.open.includes(d))return true;const w=D(d).getDay();return w>0&&w<6&&!HOL[d.slice(5)]&&!S.closed.some(c=>d>=c.a&&d<=c.b)&&d>=S.cls.start&&d<=S.cls.end};
+const days=(a,b)=>{const o=[];for(let d=a,i=0;d<=b&&i<800;d=add(d,1),i++)if(isDay(d))o.push(d);return o};
+const here=(s,d)=>(!s.from||d>=s.from)&&(!s.to||d<=s.to);
+const roster=(d=today())=>S.st.filter(s=>here(s,d)).sort((a,b)=>a.no-b.no);
+const st=id=>S.st.find(s=>s.id===id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));store=true}catch(e){if(store){store=false;toast('이 화면에서는 자동 저장이 되지 않습니다. 백업 파일로 저장하세요.')}}};
+const snap=()=>{undo.push(JSON.stringify(S));if(undo.length>40)undo.shift()};
+const mut=(f,msg)=>{snap();f();save();render();if(msg)toast(msg)};
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)};
+/* 가져온 자료는 모양을 확인한 뒤에만 쓴다 */
+const valid=o=>{const isO=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!isO(o)||o.v!==1||!isO(o.cls)||!['st','ev','hw','notes','closed'].every(k=>Array.isArray(o[k]))||!isO(o.att))return null;const b=blank(),r={...b,...o,cls:{...b.cls,...o.cls}};for(const k of['start','sem2','end'])if(!/^\d{4}-\d\d-\d\d$/.test(r.cls[k]))r.cls[k]=b.cls[k];return r};
+
+/* ───── 계산 ───── */
+const attKey=r=>r.r==='체험학습'?'체험학습':r.r==='출석인정'?'출석인정':r.k;
+const kcls=r=>r.r==='체험학습'?'k-pur':r.r==='출석인정'?'k-grn':r.r==='미인정'?'k-org':'k-blue';
+const rlabel=r=>r.r==='체험학습'?'체험학습':r.r+' '+r.k;
+/* 출석 = 수업일 − 결석. 출석인정 결석과 체험학습은 출석으로 센다(학교생활기록부와 같은 방식). */
+const attCount=(sid,a,b)=>{const s=st(sid),t=today(),ds=days(a,b<t?b:t).filter(d=>here(s,d)),o={수업일:ds.length,출석:ds.length,결석:0,지각:0,조퇴:0,결과:0,체험학습:0,출석인정:0};for(const d of ds){const r=S.att[d]?.[sid];if(!r)continue;const k=attKey(r);o[k]++;if(k==='결석')o.출석--}return o};
+const period=()=>{const d=D(U.anc);if(U.per==='week'){const m=add(U.anc,-((d.getDay()+6)%7));return[m,add(m,4),`${+m.slice(5,7)}월 ${+m.slice(8)}일 주간`]}
+ if(U.per==='month')return[U.anc.slice(0,8)+'01',iso(new Date(d.getFullYear(),d.getMonth()+1,0)),`${d.getFullYear()}년 ${d.getMonth()+1}월`];
+ const c=S.cls;if(U.per==='sem1')return[c.start,add(c.sem2,-1),c.start.slice(0,4)+'학년도 1학기'];if(U.per==='sem2')return[c.sem2,c.end,c.start.slice(0,4)+'학년도 2학기'];
+ const a=U.a||U.anc,b=U.b||U.anc;return a<=b?[a,b,'기간 리포트']:[b,a,'기간 리포트']};
+const rk=(sid,a,b)=>`${sid}|${a}|${b}`;
+const R=(sid,a,b)=>S.rep[rk(sid,a,b)]||{};
+const inR=(d,a,b)=>d>=a&&d<=b;
+const evOf=(sid,a,b)=>S.ev.filter(e=>inR(e.date,a,b)&&e.rpt!==false&&e.vals[sid]!=null&&e.vals[sid]!=='').sort((x,y)=>x.date<y.date?-1:1);
+const hwOf=(sid,a,b)=>S.hw.filter(h=>inR(h.date,a,b)&&h.vals[sid]);
+const noteOf=(sid,a,b)=>S.notes.filter(n=>n.sid===sid&&n.share&&n.cat!=='상담'&&inR(n.date,a,b)).sort((x,y)=>x.date<y.date?-1:1);
+const pct=(e,v)=>e.scale==='score'?v/(e.max||100):1-SCALES[e.scale].indexOf(v)/(SCALES[e.scale].length-1);
+const draft=(sid,a,b)=>{const r=R(sid,a,b),hide=r.hide||[],L=[],ev=evOf(sid,a,b).filter(e=>!hide.includes(e.id)),nm=e=>`${e.subj} '${r.names?.[e.id]||e.alias||e.title}'`;
+ const good=ev.filter(e=>pct(e,e.vals[sid])>=.85),low=ev.filter(e=>pct(e,e.vals[sid])<.5);
+ if(S.sec.ev&&good.length)L.push(`${good.map(nm).join(', ')} 평가에서 목표에 잘 도달했습니다.`);
+ if(S.sec.ev&&low.length)L.push(`${low.map(nm).join(', ')} 내용은 한 번 더 복습하면 좋겠습니다.`);
+ const h=hwOf(sid,a,b).filter(x=>x.type==='과제'),n=h.filter(x=>x.vals[sid]!=='x').length;if(S.sec.hw&&h.length)L.push(n===h.length?`이 기간의 과제 ${h.length}개를 모두 제출했습니다.`:`과제 ${h.length}개 가운데 ${n}개를 제출했습니다. 남은 과제를 챙길 수 있도록 도와주세요.`);
+ return L.join('\n')||'이 기간에는 문구를 만들 평가·과제 기록이 없습니다.'};
+const paper=(sid,a,b,label)=>{const s=st(sid),c=S.cls,r=R(sid,a,b),hide=r.hide||[],n={...attCount(sid,a,b),...(r.att||{})},ev=evOf(sid,a,b).filter(e=>!hide.includes(e.id)),hw=hwOf(sid,a,b),nt=noteOf(sid,a,b);
+ const lv=(e,v)=>e.scale==='score'?`<b>${esc(v)}</b> / ${esc(e.max||100)}점`:`<span class="lv">${SCALES[e.scale].map((_,i,q)=>`<i class="${q.length-i<=q.length-q.indexOf(v)?'on':''}"></i>`).reverse().join('')}</span>${esc(v)}`;
+ const hc=t=>{const x=hw.filter(h=>h.type===t);return x.length?`${t==='과제'?'과제':'회신서'} ${x.length}개 가운데 <b>${x.filter(h=>h.vals[sid]!=='x').length}개</b> 제출`:''},miss=hw.filter(h=>h.vals[sid]==='x');
+ return`<article class="paper"><header><div><p>${esc(c.school)} ${c.grade?esc(c.grade)+'학년 ':''}${c.ban?esc(c.ban)+'반':''} · 학교생활 리포트</p><h2>${esc(s.name)} <small>${s.no}번</small></h2></div><p style="text-align:right">${esc(label)}<br>${md(a)} – ${md(b)}</p></header><div class="in">
+ ${S.sec.att?`<section class="k"><h3>출결</h3><div class="bx n">${CNT.map(k=>`<div><span>${k}</span><b>${n[k]}</b></div>`).join('')}</div></section>`:''}
+ ${S.sec.ev?`<section><h3>평가</h3><div class="bx">${ev.length?`<table><tr><th>날짜</th><th>과목</th><th>평가 내용</th><th>결과</th></tr>${ev.map(e=>`<tr><td style="white-space:nowrap">${md(e.date)}</td><td>${esc(e.subj)}</td><td>${esc(r.names?.[e.id]||e.alias||e.title)}</td><td style="white-space:nowrap">${lv(e,e.vals[sid])}</td></tr>`).join('')}</table>`:'<p class="hint">이 기간의 평가 기록이 없습니다.</p>'}</div></section>`:''}
+ ${S.sec.hw&&hw.length?`<section class="k"><h3>과제 · 제출물</h3><div class="bx"><p>${[hc('과제'),hc('회신')].filter(Boolean).join(' · ')}</p>${miss.length?`<p class="hint">아직 내지 않은 것: ${miss.map(h=>esc(h.title)).join(', ')}</p>`:''}</div></section>`:''}
+ ${S.sec.note&&nt.length?`<section><h3>학교에서 이런 모습을 보았어요</h3><div class="bx">${nt.map(x=>`<p>${md(x.date)} · ${esc(x.text)}</p>`).join('')}</div></section>`:''}
+ <section class="k"><h3>선생님 말씀</h3><div class="bx cm" data-cm>${esc(r.comment||'')}</div></section></div><footer><b>${esc(c.school)} ${c.grade?esc(c.grade)+'학년 ':''}${c.ban?esc(c.ban)+'반':''}</b><span>담임 ${esc(c.teacher)}</span></footer></article>`};
+const bytes=t=>[...t].reduce((n,c)=>n+(c==='\n'?2:new TextEncoder().encode(c).length),0);
+
+/* ───── 화면 ───── */
+const NAV=[['today','오늘'],['att','출결'],['ev','평가'],['hw','과제 · 제출물'],['note','누가기록'],['rep','리포트'],['life','생기부 문구'],['tool','수업 도구'],['set','학급 설정']];
+const seg=(act,cur,list)=>`<div class="seg">${list.map(x=>{const[v,t]=Array.isArray(x)?x:[x,x];return`<button data-a="${act}" data-v="${esc(v)}" aria-pressed="${String(v)===String(cur)}">${esc(t)}</button>`}).join('')}</div>`;
+const opts=(list,cur)=>list.map(x=>{const[v,t]=Array.isArray(x)?x:[x,x];return`<option value="${esc(v)}" ${String(v)===String(cur)?'selected':''}>${esc(t)}</option>`}).join('');
+const stOpts=(cur,all)=>opts([...(all?[['',all]]:[]),...S.st.slice().sort((a,b)=>a.no-b.no).map(s=>[s.id,`${s.no}. ${s.name}`])],cur);
+const noSt='<div class="card empty">학생이 없습니다. <button class="b p" data-a="go" data-v="set">학생 명단 넣기</button></div>';
+const P={
+today(){const t=today(),L=roster(t),a=S.att[t]||{},ab=L.filter(s=>a[s.id]),docs=[];for(const[d,m]of Object.entries(S.att))for(const[id,r]of Object.entries(m))if(!r.doc&&r.k==='결석'&&st(id))docs.push([d,id,r]);docs.sort((x,y)=>x[0]<y[0]?1:-1);
+ const miss=S.hw.map(h=>[h,Object.keys(h.vals).filter(i=>h.vals[i]==='x'&&st(i))]).filter(x=>x[1].length).sort((x,y)=>x[0].date<y[0].date?1:-1),from=add(t,-30),quiet=L.filter(s=>!S.notes.some(n=>n.sid===s.id&&n.date>=from&&n.cat!=='상담')),out=ab.filter(s=>a[s.id].k==='결석').length;
+ return`<div class="head"><h1>${D(t).getMonth()+1}월 ${D(t).getDate()}일 ${DOW[D(t).getDay()]}요일</h1>${isDay(t)?'':'<span class="tag">수업 없는 날</span>'}<button class="b" data-a="cover">화면 가리기</button></div>
+ <div class="stats"><div><span>${isDay(t)?'등교':'재적'}</span><b>${isDay(t)?L.length-out:L.length}<small>${isDay(t)?` / ${L.length}명`:'명'}</small></b></div><div><span>받을 결석 서류</span><b>${docs.length}<small>건</small></b></div><div><span>미제출</span><b>${miss.reduce((n,x)=>n+x[1].length,0)}<small>건</small></b></div><div><span>30일간 관찰 기록 없음</span><b>${quiet.length}<small>명</small></b></div></div>
+ <div class="two"><div><div class="card"><h2>오늘 출결</h2>${ab.length?`<ul class="l">${ab.map(s=>`<li><b class="g">${esc(s.name)}</b><span class="tag ${kcls(a[s.id])}">${rlabel(a[s.id])}</span><span class="hint">${esc(a[s.id].m)}</span></li>`).join('')}</ul>`:'<p class="hint">기록된 결석·지각·조퇴가 없습니다. 나머지 학생은 출석으로 셉니다.</p>'}<p style="margin-top:10px"><button class="b" data-a="attday" data-v="${t}">오늘 출결 입력</button></p></div>
+ <div class="card"><h2>받을 결석 서류</h2>${docs.length?`<ul class="l">${docs.slice(0,8).map(([d,id,r])=>`<li><span class="g"><b>${esc(st(id).name)}</b> ${md(d)} <span class="hint">${rlabel(r)}</span></span><button class="b s" data-a="doc" data-d="${d}" data-s="${id}">받음</button></li>`).join('')}</ul>`:'<p class="hint">모두 받았습니다.</p>'}</div></div>
+ <div><div class="card"><h2>미제출</h2>${miss.length?`<ul class="l">${miss.slice(0,6).map(([h,x])=>`<li><span class="g"><b>${esc(h.title)}</b><br><span class="hint">${x.map(i=>esc(st(i).name)).join(', ')}</span></span><button class="b s" data-a="hwgo" data-v="${h.id}">열기</button></li>`).join('')}</ul>`:'<p class="hint">미제출이 없습니다.</p>'}</div>
+ <div class="card"><h2>요즘 기록이 없는 학생</h2><p class="hint" style="margin-bottom:8px">이름을 누르면 관찰 기록을 바로 쓸 수 있습니다.</p><div class="names">${quiet.map(s=>`<button data-a="notefor" data-v="${s.id}">${esc(s.name)}</button>`).join('')||'<span class="hint">모든 학생의 기록이 있습니다.</span>'}</div></div></div></div>`},
+att(){const h=`<div class="head"><h1>출결</h1>${seg('av',U.av,[['day','하루 입력'],['mon','월별 출석부']])}</div>`;if(!S.st.length)return h+noSt;
+ if(U.av==='mon'){const[y,m]=U.mon.split('-').map(Number),n=new Date(y,m,0).getDate(),ds=[...Array(n)].map((_,i)=>`${U.mon}-${String(i+1).padStart(2,'0')}`).filter(d=>{const w=D(d).getDay();return isDay(d)||(w>0&&w<6)}),L=S.st.filter(s=>(!s.from||s.from<=U.mon+'-31')&&(!s.to||s.to>=U.mon+'-01')).sort((a,b)=>a.no-b.no);
+ return h+`<div class="card"><div class="row" style="margin-bottom:12px"><button class="b" data-a="mon" data-v="-1" aria-label="이전 달">‹</button><b style="font-size:18px">${y}년 ${m}월</b><button class="b" data-a="mon" data-v="1" aria-label="다음 달">›</button><span class="hint">수업일 ${days(U.mon+'-01',ds.at(-1)||U.mon+'-01').length}일</span><button class="b" data-a="printmon">인쇄</button></div><div class="scroll" id="mx"><table class="mx"><tr><th>이름</th>${ds.map(d=>`<th class="${isDay(d)?'':'off'}">${+d.slice(8)}<br>${DOW[D(d).getDay()]}</th>`).join('')}<th>결석</th><th>지각</th><th>조퇴</th><th>결과</th><th>체험</th></tr>${L.map(s=>{const c=attCount(s.id,U.mon+'-01',iso(new Date(y,m,0)));return`<tr><td>${s.no}. ${esc(s.name)}</td>${ds.map(d=>{const r=isDay(d)&&S.att[d]?.[s.id];return`<td class="${r?kcls(r):isDay(d)?'':'off'}" ${r?`title="${esc(rlabel(r)+' '+(r.m||''))}"`:''}>${r?(r.r==='체험학습'?'체':r.k==='결과'?'과':r.k[0]):''}</td>`}).join('')}<td>${c.결석||''}</td><td>${c.지각||''}</td><td>${c.조퇴||''}</td><td>${c.결과||''}</td><td>${c.체험학습||''}</td></tr>`}).join('')}</table></div><p class="hint" style="margin-top:10px">결석 · 지각 · 조퇴 · 결과(과) · 체험학습(체). <span class="tag k-blue">질병·기타</span> <span class="tag k-org">미인정</span> <span class="tag k-grn">출석인정</span> <span class="tag k-pur">체험학습</span> 출석인정은 합계에 넣지 않습니다.</p></div>`}
+ const d=U.day,a=S.att[d]||{},ok=isDay(d),L=roster(d),recs=L.filter(s=>a[s.id]);
+ return h+`<div class="card"><div class="row"><button class="b" data-a="day" data-v="-1" aria-label="이전 수업일">‹</button><input type="date" id="attd" data-c="day" value="${d}" aria-label="날짜"><button class="b" data-a="day" data-v="1" aria-label="다음 수업일">›</button><b>${DOW[D(d).getDay()]}요일</b><button class="b s" data-a="toggleday">${ok?'이 날은 수업 없음':'이 날은 수업함'}</button></div></div>
+ ${ok?`<div class="card"><p class="hint" style="margin-bottom:8px">종류를 고른 뒤 학생을 누르세요. 한 번 더 누르면 출석으로 돌아갑니다.</p><div class="row" style="margin-bottom:14px">${seg('k',U.r==='체험학습'?'체험학습':U.k,[...KINDS,'체험학습'])}${U.r==='체험학습'?'':seg('r',U.r,WHY)}</div><div class="tiles">${L.map(s=>{const r=a[s.id];return`<button class="tile ${r?kcls(r):''}" data-a="mark" data-v="${s.id}"><i>${s.no}</i><b>${esc(s.name)}</b><span>${r?rlabel(r):'출석'}</span></button>`}).join('')}</div></div>
+ <div class="card"><h2>이 날의 기록</h2>${recs.length?`<ul class="l">${recs.map(s=>{const r=a[s.id],lim=+S.cls.trip,tr=r.r==='체험학습'?attCountAll(s.id):0;return`<li><b>${esc(s.name)}</b><span class="tag ${kcls(r)}">${rlabel(r)}</span>${tr?`<span class="hint">올해 ${tr}일${lim?` / ${lim}일`:''}</span>${lim&&tr>lim?'<span class="tag k-org">한도 넘음</span>':''}`:''}<input class="g" id="am-${s.id}" data-i="attm" data-s="${s.id}" value="${esc(r.m)}" placeholder="사유" aria-label="${esc(s.name)} 사유"><label><input type="checkbox" data-c="doc" data-d="${d}" data-s="${s.id}" ${r.doc?'checked':''}>서류 받음</label></li>`}).join('')}</ul>`:'<p class="hint">모두 출석입니다.</p>'}</div>`:'<div class="card empty">수업이 없는 날입니다.</div>'}`},
+ev(){const L=S.ev.slice().sort((a,b)=>a.date<b.date?1:-1),e=S.ev.find(x=>x.id===U.ev)||L[0];const h=`<div class="head"><h1>평가</h1><button class="b p" data-a="evnew">새 평가</button></div>`;if(!S.st.length)return h+noSt;if(!e)return h+'<div class="card empty">수행평가나 단원평가를 하나 만들어 보세요.</div>';
+ const R=roster(e.date),v=R.map(s=>e.vals[s.id]).filter(x=>x!=null&&x!==''),sc=e.scale==='score';
+ return h+`<div class="card"><div class="row"><select id="evsel" data-c="evsel" aria-label="평가 고르기" style="flex:1 1 260px">${opts(L.map(x=>[x.id,`${md(x.date)} · ${x.subj} · ${x.title}`]),e.id)}</select><button class="b" data-a="evedit" data-v="${e.id}">고치기</button><button class="b d" data-a="evdel" data-v="${e.id}">삭제</button></div></div>
+ <div class="card"><div class="row" style="margin-bottom:10px"><b class="g" id="evsum">${evSum(e,v,R.length)}</b>${sc?'':`<span class="hint">빈칸 모두</span>${SCALES[e.scale].map(x=>`<button class="b s" data-a="evfill" data-v="${x}">${x}</button>`).join('')}`}${e.rpt===false?'<span class="tag">리포트에 안 나옴</span>':''}</div>
+ <div class="scroll"><table><tr><th>번호</th><th>이름</th><th>${sc?`점수 (${e.max||100}점 만점)`:'결과'}</th></tr>${R.map(s=>`<tr><td>${s.no}</td><td style="white-space:nowrap">${esc(s.name)}</td><td>${sc?`<input type="number" inputmode="decimal" min="0" max="${e.max||100}" step="any" id="sc-${s.id}" data-i="score" data-s="${s.id}" value="${esc(e.vals[s.id]??'')}" style="width:96px" aria-label="${esc(s.name)} 점수">`:`<div class="seg">${SCALES[e.scale].map(x=>`<button data-a="evset" data-s="${s.id}" data-v="${x}" aria-pressed="${e.vals[s.id]===x}">${x}</button>`).join('')}</div>`}</td></tr>`).join('')}</table></div><p class="hint" style="margin-top:8px">${sc?'Enter를 누르면 다음 학생으로 넘어갑니다. 반 평균은 이 화면에만 나오고 리포트에는 나오지 않습니다.':'같은 결과를 한 번 더 누르면 지워집니다.'}</p></div>`},
+hw(){const L=S.hw.slice().sort((a,b)=>a.date<b.date?1:-1),e=S.hw.find(x=>x.id===U.hw)||L[0];const h=`<div class="head"><h1>과제 · 제출물</h1><button class="b p" data-a="hwnew">새 과제 · 회신서</button></div>`;if(!S.st.length)return h+noSt;if(!e)return h+'<div class="card empty">과제나 회신이 필요한 가정통신문을 만들어 보세요.</div>';
+ const R=roster(e.date),T={o:['제출','k-blue'],l:['늦게 제출','k-grn'],x:['미제출','k-org']},n=R.filter(s=>'ol'.includes(e.vals[s.id]||'-')).length;
+ return h+`<div class="card"><div class="row"><select id="hwsel" data-c="hwsel" aria-label="과제 고르기" style="flex:1 1 260px">${opts(L.map(x=>[x.id,`${md(x.date)} · ${x.type} · ${x.title}`]),e.id)}</select><button class="b" data-a="hwedit" data-v="${e.id}">고치기</button><button class="b d" data-a="hwdel" data-v="${e.id}">삭제</button></div></div><div class="card"><div class="row" style="margin-bottom:12px"><b class="g">${R.length}명 가운데 ${n}명 제출</b><button class="b s" data-a="hwall" data-v="o">빈칸 모두 제출</button><button class="b s" data-a="hwall" data-v="x">빈칸 모두 미제출</button><button class="b s" data-a="hwcopy">미제출 명단 복사</button></div><div class="tiles">${R.map(s=>{const t=T[e.vals[s.id]];return`<button class="tile ${t?t[1]:''}" data-a="hwset" data-v="${s.id}"><i>${s.no}</i><b>${esc(s.name)}</b><span>${t?t[0]:'확인 전'}</span></button>`}).join('')}</div><p class="hint" style="margin-top:10px">누를 때마다 제출 → 미제출 → 늦게 제출 → 확인 전으로 바뀝니다.</p></div>`},
+note(){const h='<div class="head"><h1>누가기록</h1></div>';if(!S.st.length)return h+noSt;const q=U.nq.trim(),L=S.notes.filter(n=>st(n.sid)&&(!U.ns||n.sid===U.ns)&&(!U.nc||n.cat===U.nc)&&(!q||n.text.includes(q)||st(n.sid).name.includes(q))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ return h+`<form class="card" id="nf"><h2>새 기록</h2><div class="row"><select name="sid" id="nsid" aria-label="학생" required>${stOpts(U.ns||U.sid,'학생 고르기')}</select><input type="date" name="date" id="nd" value="${today()}" aria-label="날짜" required><select name="cat" id="ncat" aria-label="구분">${opts(CATS,'학습')}</select></div><textarea name="text" id="ntext" style="margin:10px 0;min-height:76px" placeholder="언제, 어떤 장면에서, 무엇을 했는지 본 대로 적습니다." aria-label="내용" required></textarea><div class="row"><label class="g" style="flex:1"><input type="checkbox" name="share" id="nshare">학부모 리포트에 넣기</label><button class="b p">기록 남기기</button></div><p class="hint" style="margin-top:8px">상담 기록은 어떤 경우에도 리포트에 나오지 않습니다.</p></form>
+ <div class="card"><div class="row" style="margin-bottom:8px"><select id="nfs" data-c="ns" aria-label="학생으로 거르기">${stOpts(U.ns,'모든 학생')}</select><select id="nfc" data-c="nc" aria-label="구분으로 거르기">${opts([['','모든 구분'],...CATS],U.nc)}</select><input id="nq" data-q="nq" value="${esc(U.nq)}" placeholder="낱말 찾기" aria-label="낱말 찾기" style="flex:1 1 140px"></div><div id="nlist">${noteList(L)}</div></div>`},
+rep(){const h=`<div class="head"><h1>리포트</h1><button class="b" data-a="printone">이 학생 인쇄</button><button class="b p" data-a="printall">반 전체 인쇄 · PDF</button></div>`;if(!S.st.length)return h+noSt;const[a,b,label]=period(),L=S.st.filter(s=>(!s.from||s.from<=b)&&(!s.to||s.to>=a)).sort((x,y)=>x.no-y.no);if(!L.length)return h+'<div class="card empty">이 기간에 재적한 학생이 없습니다.</div>';if(!L.some(s=>s.id===U.sid))U.sid=L[0].id;const r=R(U.sid,a,b);
+ return h+`<div class="rgrid"><div><div class="card"><h2>기간</h2>${seg('per',U.per,[['week','주간'],['month','월간'],['sem1','1학기'],['sem2','2학기'],['cus','직접']])}<div class="row" style="margin-top:10px">${U.per==='week'||U.per==='month'?`<button class="b" data-a="anc" data-v="-1" aria-label="이전 기간">‹</button><b>${esc(label)}</b><button class="b" data-a="anc" data-v="1" aria-label="다음 기간">›</button>`:U.per==='cus'?`<input type="date" id="ra" data-c="a" value="${a}" aria-label="시작일"><input type="date" id="rb" data-c="b" value="${b}" aria-label="끝나는 날">`:`<span class="hint">${a} ~ ${b}</span>`}</div></div>
+ <div class="card"><h2>학생</h2><div class="names">${L.map(s=>`<button data-a="rsid" data-v="${s.id}" class="${R(s.id,a,b).comment?'done':''}" aria-pressed="${s.id===U.sid}">${esc(s.name)}</button>`).join('')}</div><p class="hint" style="margin-top:8px">✓ 선생님 말씀을 쓴 학생</p></div>
+ <div class="card"><h2>선생님 말씀</h2><textarea id="rcm" data-i="comment" aria-label="선생님 말씀">${esc(r.comment||'')}</textarea><div class="row" style="margin-top:8px"><button class="b s" data-a="draft">기록으로 초안 쓰기</button><button class="b s" data-a="draftall">빈 학생 모두 초안</button><button class="b s" data-a="copymsg">문자용 복사</button></div></div>
+ <div class="card"><h2>이 학생 고치기</h2><div class="row"><button class="b" data-a="fixatt">출결 횟수 고치기</button><button class="b" data-a="fixev">평가 목록 고치기</button></div></div>
+ <div class="card"><h2>리포트에 넣을 것</h2>${[['att','출결'],['ev','평가'],['hw','과제 · 제출물'],['note','관찰 기록']].map(([k,t])=>`<p><label><input type="checkbox" data-c="sec" data-k="${k}" ${S.sec[k]?'checked':''}>${t}</label></p>`).join('')}</div></div><div id="prev">${paper(U.sid,a,b,label)}</div></div>`},
+life(){const h='<div class="head"><h1>생기부 문구</h1><button class="b" data-a="lifecopy">나이스에 붙일 문구 복사</button></div>';if(!S.st.length)return h+noSt;if(!st(U.life))U.life=S.st.slice().sort((a,b)=>a.no-b.no)[0].id;const L=S.notes.filter(n=>n.sid===U.life&&n.cat!=='상담').sort((a,b)=>a.date<b.date?-1:1);
+ return h+`<div class="rgrid"><div><div class="card"><h2>학생</h2><div class="names">${S.st.slice().sort((a,b)=>a.no-b.no).map(s=>`<button data-a="lifesid" data-v="${s.id}" class="${S.life[s.id]?'done':''}" aria-pressed="${s.id===U.life}">${esc(s.name)}</button>`).join('')}</div></div></div><div><div class="card"><h2>${esc(st(U.life).name)} · 행동특성 및 종합의견</h2><textarea id="lifet" data-i="life" style="min-height:210px" aria-label="생기부 문구">${esc(S.life[U.life]||'')}</textarea><div id="lifec">${lifeInfo()}</div></div><div class="card"><h2>누가기록에서 가져오기</h2>${L.length?`<ul class="l">${L.map(n=>`<li><span class="tag">${esc(n.cat)}</span><span class="g">${esc(n.text)} <span class="hint">${md(n.date)}</span></span><button class="b s" data-a="lifeadd" data-v="${n.id}">넣기</button></li>`).join('')}</ul>`:'<p class="hint">이 학생의 관찰 기록이 없습니다.</p>'}</div></div></div>`},
+tool(){const h=`<div class="head"><h1>수업 도구</h1>${seg('tool',U.tool,[['pick','발표 뽑기'],['grp','모둠 나누기'],['seat','자리 바꾸기']])}</div>`;if(!S.st.length)return h+noSt;const sk=`<label><input type="checkbox" data-c="skip" ${U.skip?'checked':''}>오늘 결석한 학생 빼기</label>`;
+ if(U.tool==='pick')return h+`<div class="card"><div class="pick" aria-live="polite">${esc(U.pick||'누구일까요?')}</div><div class="row" style="justify-content:center"><button class="b p" data-a="pick" style="font-size:18px;padding:10px 28px">뽑기</button><button class="b" data-a="pickreset">처음부터</button>${sk}</div><p class="hint" style="text-align:center;margin-top:12px">한 번 뽑힌 학생은 모두 뽑힐 때까지 다시 나오지 않습니다. 남은 학생 ${Math.max(0,pool().filter(s=>!U.used.includes(s.id)).length)}명</p></div>`;
+ if(U.tool==='grp')return h+`<div class="card"><div class="row"><label>한 모둠에 <input type="number" id="gsz" data-c="size" min="2" max="10" value="${U.size}" style="width:76px">명</label><button class="b p" data-a="group">모둠 나누기</button>${sk}</div></div>${U.grp?`<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">${U.grp.map((g,i)=>`<div class="card" style="margin:0"><h2>${i+1}모둠</h2>${g.map(x=>`<p style="font-size:18px">${esc(x)}</p>`).join('')}</div>`).join('')}</div>`:''}`;
+ return h+`<div class="card"><div class="row"><label>가로 <input type="number" id="cols" data-c="cols" min="2" max="10" value="${U.cols}" style="width:76px">줄</label><button class="b p" data-a="seat">자리 바꾸기</button><button class="b" data-a="printseat" ${U.seat?'':'disabled'}>인쇄</button></div></div>${U.seat?`<div class="card" id="seatbox">${seatHTML()}</div>`:'<div class="card empty">자리 바꾸기를 누르면 새 자리가 나옵니다.</div>'}`},
+set(){const c=S.cls,f=(k,t,ty='text')=>`<label class="f">${t}<input type="${ty}" id="c-${k}" data-${ty==='date'?'c':'i'}="cls" data-k="${k}" value="${esc(c[k])}"></label>`;
+ return`<div class="head"><h1>학급 설정</h1></div><div class="two"><div><div class="card"><h2>우리 반</h2><div class="two" style="gap:10px">${f('school','학교')}${f('teacher','담임')}${f('grade','학년','number')}${f('ban','반')}${f('start','1학기 시작','date')}${f('sem2','2학기 시작','date')}${f('end','학년도 끝','date')}${f('trip','체험학습 한도(일)','number')}${f('limit','생기부 문구 글자 수','number')}</div><p class="hint" style="margin-top:8px">체험학습 한도와 글자 수는 학교 규정과 올해 기재요령에 맞게 고치세요.</p></div>
+ <div class="card"><h2>방학 · 휴업일</h2><p class="hint">날짜가 정해진 공휴일은 이미 빠져 있습니다. 설날, 추석, 대체공휴일, 재량휴업일, 방학은 넣어 주세요.</p><ul class="l">${S.closed.slice().sort((x,y)=>x.a<y.a?-1:1).map(x=>`<li><span class="g"><b>${esc(x.n)}</b> <span class="hint">${x.a}${x.b!==x.a?' ~ '+x.b:''}</span></span><button class="b s d" data-a="cldel" data-v="${x.id}">삭제</button></li>`).join('')}</ul><form id="clf" class="row"><input name="n" id="cln" placeholder="이름" required aria-label="휴업일 이름" style="flex:1 1 110px"><input type="date" name="a" id="cla" required aria-label="시작일"><input type="date" name="b" id="clb" aria-label="끝나는 날"><button class="b">추가</button></form></div>
+ <div class="card"><h2>백업</h2><p class="hint">기록은 이 컴퓨터의 이 브라우저에만 저장되고 인터넷으로 보내지 않습니다. 인터넷 사용 기록을 지우면 함께 사라질 수 있으니 자주 백업하세요. 백업 파일에는 학생 정보가 그대로 들어 있습니다.</p><p style="margin:8px 0">마지막 백업: <b>${esc(S.lastBackup||'없음')}</b></p><div class="row"><button class="b p" data-a="backup">백업 파일 저장</button><button class="b" data-a="restore">백업 불러오기</button></div><h2 style="margin-top:18px">엑셀로 내보내기</h2><div class="row"><button class="b" data-a="csv" data-v="att">출결</button><button class="b" data-a="csv" data-v="ev">평가</button><button class="b" data-a="csv" data-v="note">누가기록</button></div><h2 style="margin-top:18px">새 학년도</h2><button class="b d" data-a="wipe">모두 지우고 새로 시작</button></div></div>
+ <div class="card"><h2>학생 명단 ${S.st.length?S.st.length+'명':''}</h2><p class="hint">엑셀이나 나이스 명렬표에서 번호·이름·성별 칸을 복사해 붙여 넣으세요. 이름만 한 줄에 하나씩 적어도 됩니다.</p><textarea id="paste" placeholder="1&#9;강하늘&#9;여&#10;2&#9;고은찬&#9;남" style="margin:8px 0;min-height:88px" aria-label="명단 붙여넣기"></textarea><button class="b p" data-a="paste">명단에 추가</button>${S.st.length?`<div class="scroll" style="margin-top:12px"><table><tr><th>번호</th><th>이름</th><th>성별</th><th></th></tr>${S.st.slice().sort((a,b)=>a.no-b.no).map(s=>`<tr><td>${s.no}</td><td>${esc(s.name)}${s.to?` <span class="tag">${s.to}까지</span>`:''}${s.from?` <span class="tag">${s.from}부터</span>`:''}</td><td>${esc(s.sex)}</td><td style="text-align:right"><button class="b s" data-a="stedit" data-v="${s.id}">고치기</button></td></tr>`).join('')}</table></div>`:''}</div></div>`}};
+const attCountAll=id=>Object.entries(S.att).filter(([d,m])=>inR(d,S.cls.start,S.cls.end)&&isDay(d)&&m[id]?.r==='체험학습').length;
+const evSum=(e,v,n)=>`${v.length} / ${n}명 입력`+(v.length?e.scale==='score'?` · 평균 ${(v.reduce((a,b)=>a+ +b,0)/v.length).toFixed(1)}점`:' · '+SCALES[e.scale].map(x=>`${x} ${v.filter(y=>y===x).length}`).join(' · '):'');
+const noteList=L=>L.length?`<ul class="l">${L.slice(0,200).map(n=>`<li><span class="hint" style="width:62px">${md(n.date)}</span><b>${esc(st(n.sid).name)}</b><span class="tag ${n.cat==='상담'?'k-pur':''}">${esc(n.cat)}</span><span class="g">${esc(n.text)}</span>${n.cat==='상담'?'':`<label class="hint"><input type="checkbox" data-c="share" data-s="${n.id}" ${n.share?'checked':''}>리포트</label>`}<button class="b s" data-a="nedit" data-v="${n.id}">고치기</button><button class="b s d" data-a="ndel" data-v="${n.id}">삭제</button></li>`).join('')}</ul>${L.length>200?`<p class="hint">${L.length}개 가운데 최근 200개입니다. 학생이나 낱말로 거르세요.</p>`:''}`:'<p class="hint">해당하는 기록이 없습니다.</p>';
+const WARN=['대회','수상','상장','학원','과외','토익','토플','인증시험','영재'];
+const lifeInfo=()=>{const t=S.life[U.life]||'',n=[...t].length,m=+S.cls.limit||500,w=WARN.filter(x=>t.includes(x)),nm=st(U.life).name;if(t.includes(nm))w.push('학생 이름');return`<p class="hint" style="margin-top:8px"><b style="color:${n>m||bytes(t)>m*3?'var(--org)':'inherit'}">${n} / ${m}자</b> · ${bytes(t)} / ${m*3}바이트</p>${w.length?`<p style="margin-top:6px"><span class="tag k-org">다시 볼 낱말</span> ${esc(w.join(', '))} <span class="hint">기재요령에 맞는지 확인하세요.</span></p>`:''}`};
+const pool=()=>{const a=S.att[today()]||{};return roster().filter(s=>!U.skip||a[s.id]?.k!=='결석')};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const seatHTML=()=>`<div class="board">칠판</div><div class="seats" style="grid-template-columns:repeat(${U.cols},minmax(0,1fr))">${U.seat.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`;
+
+let lastP='';
+const render=()=>{const y=scrollY,c=S.cls;document.title=c.grade&&c.ban?`${c.grade}학년 ${c.ban}반 학급관리`:'우리 반 학급관리';
+ $('#nav').innerHTML=`<div class="brand"><b>${c.grade?esc(c.grade)+'학년 ':'우리 '}${c.ban?esc(c.ban)+'반':'반'}</b><span>학급관리 ${VER}</span></div>`+NAV.map(([k,t])=>`<button data-a="go" data-v="${k}" ${U.p===k?'aria-current="page"':''}>${t}</button>`).join('')+`<div class="sp"></div><button data-a="undo" ${undo.length?'':'disabled style="opacity:.4"'}>되돌리기</button><button data-a="cover">화면 가리기</button>`;
+ const old=S.lastBackup?Math.round((D(today())-D(S.lastBackup))/864e5):99;
+ $('#main').innerHTML=(S.demo?'<div class="note"><span>지금 보이는 학생과 기록은 모두 <b>예시</b>입니다. 마음껏 눌러 보세요.</span><button class="b p" data-a="start">예시 지우고 우리 반 시작</button></div>':S.st.length&&old>=14?`<div class="note"><span>${S.lastBackup?`마지막 백업이 ${old}일 전입니다.`:'아직 백업한 적이 없습니다.'}</span><button class="b" data-a="backup">백업 파일 저장</button></div>`:'')+P[U.p]();
+ if(lastP===U.p)scrollTo(0,y);else{scrollTo(0,0);const n=$('#nav'),e=n.querySelector('[aria-current]');if(e&&n.scrollWidth>n.clientWidth)n.scrollLeft=e.offsetLeft-60}lastP=U.p};
+const prev=()=>{const e=$('#prev');if(e){const[a,b,l]=period();e.innerHTML=paper(U.sid,a,b,l)}};
+
+/* ───── 창 ───── */
+const dlg=$('#dlg');let onOk=null;
+const open=(title,body,ok,label='저장')=>{dlg.innerHTML=`<form id="df"><h2>${title}</h2>${body}<div class="row end"><button type="button" class="b" data-a="close">취소</button><button class="b p">${label}</button></div></form>`;onOk=ok;dlg.showModal()};
+const evDlg=e=>open(e?'평가 고치기':'새 평가',`<div class="two" style="gap:10px"><label class="f">과목<select name="subj">${opts(SUBJ,e?.subj)}</select></label><label class="f">날짜<input type="date" name="date" value="${e?.date||today()}" required></label></div><label class="f" style="margin-top:10px">평가 내용<input name="title" value="${esc(e?.title)}" required maxlength="80"></label><div class="two" style="gap:10px;margin-top:10px"><label class="f">방식<select name="scale">${opts(e&&Object.keys(e.vals).length?[[e.scale,e.scale==='score'?'점수':e.scale+'단계']]:[['3','3단계 (잘함 · 보통 · 노력요함)'],['4','4단계 (매우잘함 · 잘함 · 보통 · 노력요함)'],['score','점수 (단원평가)']],e?.scale||'3')}</select></label><label class="f">만점 (점수일 때)<input type="number" name="max" min="1" value="${e?.max||100}"></label></div><p style="margin-top:12px"><label><input type="checkbox" name="rpt" ${e?.rpt===false?'':'checked'}>학부모 리포트에 넣기</label></p>`,f=>mut(()=>{const o={subj:f.get('subj'),date:f.get('date'),title:f.get('title').trim(),scale:f.get('scale'),max:+f.get('max')||100,rpt:!!f.get('rpt')};if(e)Object.assign(S.ev.find(x=>x.id===e.id),o);else{o.id=uid();o.vals={};o.alias='';S.ev.push(o);U.ev=o.id}}));
+const hwDlg=e=>open(e?'고치기':'새 과제 · 회신서',`<label class="f">제목<input name="title" value="${esc(e?.title)}" required maxlength="80"></label><div class="two" style="gap:10px;margin-top:10px"><label class="f">종류<select name="type">${opts([['과제','과제'],['회신','가정통신문 회신']],e?.type)}</select></label><label class="f">날짜<input type="date" name="date" value="${e?.date||today()}" required></label></div>`,f=>mut(()=>{const o={title:f.get('title').trim(),type:f.get('type'),date:f.get('date')};if(e)Object.assign(S.hw.find(x=>x.id===e.id),o);else{o.id=uid();o.vals={};S.hw.push(o);U.hw=o.id}}));
+const rep=(sid,a,b)=>S.rep[rk(sid,a,b)]??={};
+const file=(name,text,type)=>{const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+const csv=rows=>'\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');if(/^[=+\-@\t]/.test(v))v="'"+v;return`"${v.replace(/"/g,'""')}"`}).join(',')).join('\r\n');
+const copy=async t=>{try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();document.execCommand('copy');x.remove()}toast('복사했습니다.')};
+const print=h=>{$('#print').innerHTML=h;window.print()};
+const cname=()=>`${S.cls.grade?S.cls.grade+'학년':''}${S.cls.ban?S.cls.ban+'반':''}`||'우리반';
+const curEv=()=>S.ev.find(x=>x.id===$('#evsel').value),curHw=()=>S.hw.find(x=>x.id===$('#hwsel').value);
+
+/* ───── 동작 ───── */
+const A={
+ go(v){U.p=v;render()},close(){dlg.close()},cover(){$('#cover').hidden=false},
+ undo(){if(!undo.length)return;S=JSON.parse(undo.pop());save();render();toast('되돌렸습니다.')},
+ start(){mut(()=>{S=blank();U.p='set'},'학교·반 정보와 학생 명단을 넣어 주세요.')},
+ attday(v){U.p='att';U.av='day';U.day=v;render()},av(v){U.av=v;render()},
+ day(v){let d=U.day,i=0;do d=add(d,+v);while(!isDay(d)&&++i<80);U.day=i<80?d:add(U.day,+v);render()},
+ k(v){if(v==='체험학습'){U.k='결석';U.r='체험학습'}else{U.k=v;if(U.r==='체험학습')U.r='질병'}render()},r(v){U.r=v;render()},
+ mark(v){mut(()=>{const m=S.att[U.day]??={},r=m[v];if(r&&r.k===U.k&&r.r===U.r)delete m[v];else m[v]={k:U.k,r:U.r,m:r?.m||'',doc:r?.doc||false};if(!Object.keys(m).length)delete S.att[U.day]})},
+ toggleday(){const d=U.day,on=isDay(d);if(!on&&(d<S.cls.start||d>S.cls.end))return toast('학년도 기간 밖의 날짜입니다. 학급 설정에서 기간을 확인하세요.');mut(()=>{if(on){S.open=S.open.filter(x=>x!==d);if(isDay(d))S.closed.push({id:uid(),a:d,b:d,n:'휴업일'})}else S.open.push(d)})},
+ mon(v){const[y,m]=U.mon.split('-').map(Number);U.mon=iso(new Date(y,m-1+ +v,1)).slice(0,7);render()},
+ printmon(){print(`<div class="plain"><h2>${esc(cname())} ${U.mon.replace('-','년 ')}월 출석부</h2><br>${$('#mx').innerHTML}</div>`)},
+ doc(v,t){mut(()=>{S.att[t.dataset.d][t.dataset.s].doc=true},'서류를 받은 것으로 표시했습니다.')},
+ evnew(){evDlg()},evedit(v){evDlg(S.ev.find(x=>x.id===v))},evdel(v){mut(()=>{S.ev=S.ev.filter(x=>x.id!==v)},'평가를 삭제했습니다. 되돌리기로 살릴 수 있습니다.')},
+ evset(v,t){const e=curEv();mut(()=>{if(e.vals[t.dataset.s]===v)delete e.vals[t.dataset.s];else e.vals[t.dataset.s]=v})},
+ evfill(v){const e=curEv();mut(()=>roster(e.date).forEach(s=>{e.vals[s.id]??=v}))},
+ hwgo(v){U.p='hw';U.hw=v;render()},hwnew(){hwDlg()},hwedit(v){hwDlg(S.hw.find(x=>x.id===v))},hwdel(v){mut(()=>{S.hw=S.hw.filter(x=>x.id!==v)},'삭제했습니다. 되돌리기로 살릴 수 있습니다.')},
+ hwset(v){const e=curHw();mut(()=>{const n={undefined:'o',o:'x',x:'l'}[e.vals[v]];if(n)e.vals[v]=n;else delete e.vals[v]})},
+ hwall(v){const e=curHw();mut(()=>roster(e.date).forEach(s=>{e.vals[s.id]??=v}))},
+ hwcopy(){const e=curHw();copy(`[${e.title}] 미제출: ${roster(e.date).filter(s=>e.vals[s.id]==='x').map(s=>s.name).join(', ')||'없음'}`)},
+ notefor(v){U.p='note';U.ns=v;U.nc='';U.nq='';render();$('#ntext').focus()},
+ ndel(v){mut(()=>{S.notes=S.notes.filter(n=>n.id!==v)},'기록을 삭제했습니다. 되돌리기로 살릴 수 있습니다.')},
+ nedit(v){const n=S.notes.find(x=>x.id===v);open('기록 고치기',`<div class="row"><b>${esc(st(n.sid).name)}</b><input type="date" name="date" value="${n.date}" required aria-label="날짜"><select name="cat" aria-label="구분">${opts(CATS,n.cat)}</select></div><textarea name="text" style="margin-top:10px" required aria-label="내용">${esc(n.text)}</textarea>`,f=>mut(()=>{const o=S.notes.find(x=>x.id===v);Object.assign(o,{date:f.get('date'),cat:f.get('cat'),text:f.get('text').trim()});if(o.cat==='상담')o.share=false}))},
+ per(v){U.per=v;render()},anc(v){const d=D(U.anc);U.anc=U.per==='week'?add(U.anc,7*v):iso(new Date(d.getFullYear(),d.getMonth()+ +v,1));render()},rsid(v){U.sid=v;render()},
+ draft(){const[a,b]=period(),r=R(U.sid,a,b);if(r.comment&&!confirm('이미 쓴 말씀을 초안으로 바꿀까요?'))return;mut(()=>{rep(U.sid,a,b).comment=draft(U.sid,a,b)},'초안입니다. 읽어 보고 고쳐 주세요.')},
+ draftall(){const[a,b]=period();let n=0;mut(()=>S.st.filter(s=>(!s.from||s.from<=b)&&(!s.to||s.to>=a)).forEach(s=>{const has=evOf(s.id,a,b).length||hwOf(s.id,a,b).length;if(has&&!R(s.id,a,b).comment){rep(s.id,a,b).comment=draft(s.id,a,b);n++}}));toast(`${n}명의 초안을 썼습니다. 보내기 전에 한 명씩 읽어 보세요.`)},
+ copymsg(){const[a,b,l]=period(),s=st(U.sid),r=R(U.sid,a,b),n={...attCount(U.sid,a,b),...(r.att||{})};copy([`[${cname()}] ${s.name} 학생 ${l} 학교생활`,S.sec.att?'출결: '+CNT.filter(k=>k==='출석'||n[k]).map(k=>`${k} ${n[k]}`).join(', '):'',...(S.sec.ev?evOf(U.sid,a,b).filter(e=>!(r.hide||[]).includes(e.id)).map(e=>`${e.subj} ${r.names?.[e.id]||e.alias||e.title}: ${e.vals[U.sid]}${e.scale==='score'?`/${e.max}점`:''}`):[]),r.comment||''].filter(Boolean).join('\n'))},
+ fixatt(){const[a,b,l]=period(),n=attCount(U.sid,a,b),r=R(U.sid,a,b).att||{},sid=U.sid;open('출결 횟수 고치기',`<p class="hint">${esc(st(sid).name)} · ${esc(l)}. 비워 두면 출석부대로 씁니다. 여기서 고쳐도 출결 기록은 바뀌지 않습니다.</p><table><tr><th>종류</th><th>출석부</th><th>리포트에 쓸 횟수</th></tr>${CNT.map(k=>`<tr><td>${k}</td><td>${n[k]}</td><td><input type="number" min="0" max="300" step="1" name="${k}" value="${r[k]??''}" placeholder="출석부대로" aria-label="${k} 횟수"></td></tr>`).join('')}</table>`,f=>mut(()=>{const o={};CNT.forEach(k=>{if(f.get(k)!=='')o[k]=+f.get(k)});rep(sid,a,b).att=o}))},
+ fixev(){const[a,b]=period(),sid=U.sid,L=evOf(sid,a,b),r=R(sid,a,b);if(!L.length)return toast('이 기간에 평가 기록이 없습니다.');open('평가 목록 고치기',`<p class="hint">체크를 끄면 리포트에서 빠지고, 이름을 고치면 그 이름으로 나옵니다. 평가 기록은 바뀌지 않습니다.</p><table><tr><th>넣기</th><th>과목</th><th>리포트에 보일 이름</th></tr>${L.map(e=>`<tr><td><input type="checkbox" name="s${e.id}" aria-label="넣기" ${(r.hide||[]).includes(e.id)?'':'checked'}></td><td>${esc(e.subj)}</td><td><input name="n${e.id}" style="width:100%" value="${esc(r.names?.[e.id]||'')}" placeholder="${esc(e.alias||e.title)}" aria-label="보일 이름"></td></tr>`).join('')}</table><p style="margin-top:12px"><label><input type="checkbox" name="all">이 기간의 다른 학생 리포트에도 똑같이</label></p>`,f=>mut(()=>{const ids=f.get('all')?S.st.map(s=>s.id):[sid];ids.forEach(i=>{const o=rep(i,a,b);const h=new Set(o.hide||[]);o.names={...o.names};L.forEach(e=>{f.get('s'+e.id)?h.delete(e.id):h.add(e.id);const n=f.get('n'+e.id).trim();if(n)o.names[e.id]=n;else delete o.names[e.id]});o.hide=[...h]})}))},
+ printone(){const[a,b,l]=period();if(st(U.sid))print(paper(U.sid,a,b,l))},
+ printall(){const[a,b,l]=period(),L=S.st.filter(s=>(!s.from||s.from<=b)&&(!s.to||s.to>=a)).sort((x,y)=>x.no-y.no),n=L.filter(s=>!R(s.id,a,b).comment).length;if(!L.length)return;if(n&&!confirm(`선생님 말씀이 비어 있는 학생이 ${n}명입니다. 그대로 인쇄할까요?`))return;print(L.map(s=>paper(s.id,a,b,l)).join(''))},
+ lifesid(v){U.life=v;render()},lifeadd(v){const n=S.notes.find(x=>x.id===v);mut(()=>{const t=(S.life[U.life]||'').trimEnd();S.life[U.life]=(t?t+' ':'')+n.text})},lifecopy(){copy(S.life[U.life]||'')},
+ tool(v){U.tool=v;render()},
+ pick(){let L=pool();if(!L.length)return toast('뽑을 학생이 없습니다.');let r=L.filter(s=>!U.used.includes(s.id));if(!r.length){U.used=[];r=L;toast('모두 뽑혀서 처음부터 다시 뽑습니다.')}const s=r[Math.floor(Math.random()*r.length)];U.used.push(s.id);U.pick=s.name;render()},pickreset(){U.used=[];U.pick='';render()},
+ group(){const L=shuffle(pool().map(s=>s.name)),n=Math.max(1,Math.round(L.length/U.size));U.grp=[...Array(n)].map(()=>[]);L.forEach((x,i)=>U.grp[i%n].push(x));render()},
+ seat(){U.seat=shuffle(roster().map(s=>s.name));render()},printseat(){print(`<div class="plain"><h2>${esc(cname())} 자리표</h2><br>${seatHTML()}</div>`)},
+ cldel(v){mut(()=>{S.closed=S.closed.filter(x=>x.id!==v)})},
+ paste(){const rows=$('#paste').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),out=[];let no=Math.max(0,...S.st.map(s=>s.no));for(const r of rows){const p=r.split(/[\t,]|\s+/).filter(Boolean);let n=0,sex='',nm='';for(const x of p){if(/^\d+$/.test(x)){n=+x}else if(/^(남|여|남자|여자)$/.test(x))sex=x[0];else if(!nm)nm=x}if(!nm||/^(이름|성명|번호|성별)$/.test(nm))continue;if(!n)n=no+1;no=Math.max(no,n);out.push({id:uid(),no:n,name:nm,sex,from:'',to:'',memo:''})}
+  const fresh=out.filter(o=>!S.st.some(s=>s.no===o.no&&s.name===o.name));if(!fresh.length)return toast('새로 추가할 이름이 없습니다.');const dup=fresh.filter(o=>S.st.some(s=>s.no===o.no)).length;mut(()=>S.st.push(...fresh),`${fresh.length}명을 추가했습니다.${dup?` 번호가 겹치는 학생이 ${dup}명 있습니다.`:''}`)},
+ stedit(v){const s=st(v);open('학생 정보 고치기',`<div class="two" style="gap:10px"><label class="f">번호<input type="number" name="no" min="1" value="${s.no}" required></label><label class="f">이름<input name="name" value="${esc(s.name)}" required></label><label class="f">성별<select name="sex">${opts([['','–'],'남','여'],s.sex)}</select></label><span></span><label class="f">전입일 (전입생만)<input type="date" name="from" value="${s.from}"></label><label class="f">마지막 등교일 (전출생만)<input type="date" name="to" value="${s.to}"></label></div><p style="margin-top:14px"><button type="button" class="b d" data-a="stdel" data-v="${v}">이 학생과 모든 기록 삭제</button></p>`,f=>mut(()=>Object.assign(st(v),{no:+f.get('no'),name:f.get('name').trim(),sex:f.get('sex'),from:f.get('from'),to:f.get('to')})))},
+ stdel(v){if(!confirm(`${st(v).name} 학생의 모든 기록을 삭제할까요? 전출생은 '마지막 등교일'을 넣으면 기록이 남습니다.`))return;dlg.close();mut(()=>{S.st=S.st.filter(s=>s.id!==v);S.notes=S.notes.filter(n=>n.sid!==v);for(const d in S.att){delete S.att[d][v];if(!Object.keys(S.att[d]).length)delete S.att[d]}[...S.ev,...S.hw].forEach(e=>delete e.vals[v]);for(const k in S.rep)if(k.startsWith(v+'|'))delete S.rep[k];delete S.life[v]},'삭제했습니다.')},
+ backup(){S.lastBackup=today();save();file(`${cname()}_학급관리_백업_${today()}.json`,JSON.stringify(S),'application/json');render()},
+ restore(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{let o=null;try{o=valid(JSON.parse(await i.files[0].text()))}catch{}if(!o)return toast('이 프로그램의 백업 파일이 아닙니다.');if(!confirm(`학생 ${o.st.length}명의 백업을 불러옵니다. 지금 화면의 기록은 이 백업으로 바뀝니다.`))return;mut(()=>{S=o},'백업을 불러왔습니다.')};i.click()},
+ csv(v){const L=S.st.slice().sort((a,b)=>a.no-b.no);let r;if(v==='att'){r=[['날짜','번호','이름','종류','사유 구분','사유','서류']];Object.keys(S.att).sort().forEach(d=>L.forEach(s=>{const x=S.att[d][s.id];if(x)r.push([d,s.no,s.name,x.k,x.r,x.m,x.doc?'받음':''])}))}else if(v==='ev'){const E=S.ev.slice().sort((a,b)=>a.date<b.date?-1:1);r=[['번호','이름',...E.map(e=>`${e.date} ${e.subj} ${e.title}`)],...L.map(s=>[s.no,s.name,...E.map(e=>e.vals[s.id]??'')])]}else{r=[['날짜','번호','이름','구분','내용']];S.notes.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(n=>{const s=st(n.sid);if(s)r.push([n.date,s.no,s.name,n.cat,n.text])})}file(`${cname()}_${{att:'출결',ev:'평가',note:'누가기록'}[v]}_${today()}.csv`,csv(r),'text/csv')},
+ wipe(){if(confirm('모든 학생과 기록을 지웁니다. 백업 파일을 먼저 저장하셨나요?'))mut(()=>{S=blank()},'모두 지웠습니다.')}
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&!t.disabled)A[t.dataset.a]?.(t.dataset.v,t)});
+$('#cover').onclick=()=>{$('#cover').hidden=true};
+/* 글을 쓰는 칸은 화면을 다시 그리지 않고 저장만 한다 */
+let pre=null;document.addEventListener('focusin',e=>{pre=e.target.dataset?.i?JSON.stringify(S):null});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.i;if(t.dataset.q){U.nq=t.value;const q=U.nq.trim();$('#nlist').innerHTML=noteList(S.notes.filter(n=>st(n.sid)&&(!U.ns||n.sid===U.ns)&&(!U.nc||n.cat===U.nc)&&(!q||n.text.includes(q)||st(n.sid).name.includes(q))).sort((a,b)=>a.date<b.date?1:-1));return}if(!k)return;if(pre){undo.push(pre);if(undo.length>40)undo.shift();pre=null;const b=$('[data-a=undo]');b.disabled=false;b.style.opacity=1}
+ if(k==='attm')S.att[U.day][t.dataset.s].m=t.value;
+ if(k==='cls')S.cls[t.dataset.k]=t.value;
+ if(k==='life'){S.life[U.life]=t.value;$('#lifec').innerHTML=lifeInfo()}
+ if(k==='comment'){const[a,b]=period();rep(U.sid,a,b).comment=t.value;$('#prev [data-cm]').textContent=t.value}
+ if(k==='score'){const v=curEv(),ok=t.value!==''&&t.validity.valid;t.style.borderColor=t.value!==''&&!ok?'var(--org)':'';if(ok)v.vals[t.dataset.s]=+t.value;else delete v.vals[t.dataset.s];const R=roster(v.date);$('#evsum').textContent=evSum(v,R.map(s=>v.vals[s.id]).filter(x=>x!=null),R.length)}
+ save()});
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset.c,v=t.value;if(!k)return;
+ if(k==='doc')return mut(()=>{S.att[t.dataset.d][t.dataset.s].doc=t.checked});if(k==='share')return mut(()=>{S.notes.find(n=>n.id===t.dataset.s).share=t.checked});if(k==='sec')return mut(()=>{S.sec[t.dataset.k]=t.checked});
+ if(k==='cls'){if(v)mut(()=>{S.cls[t.dataset.k]=v});return}
+ if(k==='evsel')U.ev=v;else if(k==='hwsel')U.hw=v;else if(k==='skip')U.skip=t.checked;else if(k==='size'||k==='cols'){U[k]=Math.min(10,Math.max(2,Math.round(+v)||4));t.value=U[k];if(k==='cols'&&U.seat)$('#seatbox').innerHTML=seatHTML();return}else if(k==='day'||k==='a'||k==='b'){if(!v)return;if(k==='a')U.b=U.b||period()[1];if(k==='b')U.a=U.a||period()[0];U[k]=v}else U[k]=v;render()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.i==='score'){e.preventDefault();const L=[...document.querySelectorAll('[data-i=score]')],n=L[L.indexOf(e.target)+(e.shiftKey?-1:1)];if(n){n.focus();n.select()}}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);if(e.target.id==='df'){dlg.close();onOk?.(f)}
+ if(e.target.id==='nf'){const x=f.get('text').trim();if(!x)return;const cat=f.get('cat');mut(()=>S.notes.push({id:uid(),sid:f.get('sid'),date:f.get('date'),cat,text:x,share:cat!=='상담'&&!!f.get('share')}),'기록했습니다.')}
+ if(e.target.id==='clf'){const a=f.get('a'),b=f.get('b')||a;if(b<a)return toast('끝나는 날이 시작일보다 빠릅니다.');mut(()=>{S.closed.push({id:uid(),a,b,n:f.get('n').trim()});S.open=S.open.filter(d=>d<a||d>b)})}});
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{const o=valid(JSON.parse(e.newValue));if(o){S=o;undo=[];render()}}catch{}}});
+{let o=null,raw=null;try{raw=localStorage.getItem(KEY);o=valid(JSON.parse(raw))}catch{}if(raw&&!o){try{localStorage.setItem(KEY+'-손상-'+today(),raw)}catch{}}S=o||demo()}
+render();save();
+}
+</script>
+</body>
+</html>
