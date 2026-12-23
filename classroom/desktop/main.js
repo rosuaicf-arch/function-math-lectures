@@ -3,7 +3,9 @@ const { app, BrowserWindow, ipcMain, dialog, shell, session, Menu } = require('e
 const fs = require('fs'), path = require('path');
 const { Store } = require('./store');
 app.setName('ClassroomPro');
-for (const x of ['disable-component-update', 'disable-background-networking', 'disable-domain-reliability', 'no-pings']) app.commandLine.appendSwitch(x);
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND'); // 어떤 주소도 찾지 않는다
+app.commandLine.appendSwitch('no-proxy-server');
+for (const x of ['disable-component-update', 'disable-sync', 'disable-background-networking', 'disable-domain-reliability', 'no-pings']) app.commandLine.appendSwitch(x);
 if (process.env.CLASSROOM_DATA) app.setPath('userData', process.env.CLASSROOM_DATA);
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -31,6 +33,7 @@ else {
     store = new Store(app.getPath('userData'));
     Menu.setApplicationMenu(null);
     // 이 프로그램은 인터넷에 접속하지 않는다
+    session.defaultSession.setSpellCheckerLanguages([]);
     session.defaultSession.setSpellCheckerEnabled(false);
     session.defaultSession.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(file|data|blob|devtools):/.test(d.url) }));
     session.defaultSession.setPermissionRequestHandler((w, p, cb) => cb(p === 'clipboard-sanitized-write'));
