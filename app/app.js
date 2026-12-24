@@ -1,5 +1,5 @@
 // 선생님 화면과 동작, 그리고 모든 화면이 함께 쓰는 조각. 주소의 #이름이 화면을 정합니다 (#home, #scores, #student-아이디 ...).
-// 학생 화면과 가입 승인, 영상·파일 올리기는 student.js에 있습니다.
+// 학생 화면과 가입 승인, 영상·파일 올리기는 student.js에, 진도 지도는 map.js에 있습니다.
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
 // 사람이 입력한 글자는 화면에 넣기 전에 반드시 esc를 거칩니다.
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -19,16 +19,19 @@ const ICON = {
   materials: '<path d="M3 6h6l2 2h10v12H3zM3 11h18"/>',
   setup: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   play: '<path d="M8 5l11 7-11 7z"/>',
+  map: '<path d="M3 20c9 0 7-14 18-14"/><circle cx="12" cy="13" r="2.6" fill="currentColor"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
 };
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const MENU = [['home', '홈'], ['students', '학생 관리'], ['scores', '성적 관리'], ['progress', '진도 관리'], ['homework', '과제 관리'], ['makeups', '보강 관리'], ['consults', '학부모 상담'], ['reports', '자동 보고서'], ['materials', '수업 자료'], ['setup', '설정']];
 const PHONE = { home: '홈', students: '학생', scores: '성적', homework: '과제', consults: '상담' }; // 휴대폰 아래쪽 메뉴
-const DETAIL = { student: ['students', 'students'], test: ['tests', 'scores'], hw: ['homework', 'homework'], post: ['', 'materials'], consent: ['', 'setup'] }; // 상세 화면: [기록 목록, 돌아갈 화면]
+const STUDENT_MENU = [['lessons', '수업', 'play'], ['map', '내 진도', 'map'], ['my', '내 정보', 'person']];
+const DETAIL = { student: ['students', 'students'], test: ['tests', 'scores'], hw: ['homework', 'homework'], post: ['', 'materials'], consent: ['', 'setup'], pupil: ['', 'progress'] }; // 상세 화면: [기록 목록, 돌아갈 화면]
 
 // 화면에서 고른 값. 저장하지 않으므로 앱을 다시 열면 처음 값으로 돌아갑니다.
-const ui = { cls: '', day: '', stab: 'book', status: '재원', q: '', type: '', htab: 'hw', wrongAll: false, rep: {}, kind: '', pcls: '', mtab: 'post' };
-const STUDENT_ONLY = ['loading', 'start', 'login', 'join', 'wait', 'lessons', 'my'];
+const ui = { cls: '', day: '', stab: 'book', status: '재원', q: '', type: '', htab: 'hw', wrongAll: false, rep: {}, kind: '', pcls: '', mtab: 'post', ptab: 'unit', back: '', log: false };
+const STUDENT_ONLY = ['loading', 'start', 'login', 'join', 'wait', 'lessons', 'map', 'stage', 'my'];
 let route = 'home', arg = '', shownDay = today(), drawnOn = today();
 
 // ── 화면 조각 ──
@@ -65,7 +68,7 @@ function toast(msg, undo) {
 // 모든 저장은 put을 거칩니다. 되돌리기는 바로 앞의 일에만 쓸 수 있으므로, 새로 저장하면 그 단추를 치웁니다.
 function put() {
   if ($('#toast button')) hideToast();
-  save();
+  noteUnits(); save(); sendUnits();
   document.body.classList.toggle('nosave', saveError);
 }
 function commit(msg) { put(); render(); if (msg && !saveError) toast(msg); }
@@ -78,12 +81,12 @@ function undoable(msg, change) {
 }
 
 // ── 입력 창 ──
-// fields: [이름, 라벨, 종류, { req 필수, list 고를 값, hints 추천 값, ph 예시, rows 줄 수, hint 설명, ac 자동 완성, now 지금 파일 }]
+// fields: [이름, 라벨, 종류, { req 필수, list 고를 값, hints 추천 값, ph 예시, rows 줄 수, hint 설명, ac 자동 완성, now 지금 파일, val 처음 값 }]
 // onSave가 글을 돌려주거나 실패하면 그 까닭을 보여 주고 창을 닫지 않습니다. 서버에 보내는 일이면 끝날 때까지 기다립니다.
 function form(title, fields, v, onSave, { onDelete, extra = '', ok = '저장', del = '삭제' } = {}) {
   const d = $('#dlg');
   d.innerHTML = `<form method="dialog" novalidate><h2>${esc(title)}</h2>${fields.map(([n, label, type, o = {}]) => {
-    const id = 'f-' + n, val = v[n] ?? '';
+    const id = 'f-' + n, val = o.val ?? v[n] ?? '';
     if (type === 'days') return `<fieldset><legend>${label}</legend>${[...DAYS].map((x, i) => `<label class="day"><input type="checkbox" name="${n}" value="${i}"${(val || []).includes(i) ? ' checked' : ''}><span>${x}</span></label>`).join('')}</fieldset>`;
     const ctl = type === 'select' ? `<select id="${id}" name="${n}">${opts(o.list, val)}</select>`
       : type === 'area' ? `<textarea id="${id}" name="${n}" rows="${o.rows || 4}" placeholder="${esc(o.ph)}">${esc(val)}</textarea>`
@@ -256,17 +259,18 @@ const views = {
   },
 
   progress() {
-    if (!db.classes.length) return head('진도 관리') + needClass();
-    const T = today();
-    if (!ui.cls) return head('진도 관리') + clsChips() + `<ul class="list">${db.classes.map(c => {
+    const T = today(), tabs = chips('ptab', [['unit', '단원'], ['who', '학생별 진도']], ui.ptab, '보기');
+    if (ui.ptab === 'who') return pupilTab(tabs);
+    if (!db.classes.length) return head('진도 관리') + tabs + needClass();
+    if (!ui.cls) return head('진도 관리') + tabs + clsChips() + `<ul class="list">${db.classes.map(c => {
       const u = db.units.filter(x => x.classId === c.id), n = u.filter(x => x.done).length, next = u.find(x => !x.done);
       return `<li><button type="button" class="row" data-act="cls" data-id="${c.id}"><div><b>${esc(c.name)}</b><span>${next ? `다음: ${esc(next.title)}` : u.length ? '모든 단원 완료' : '단원 없음'}</span></div>${bar(n / u.length * 100, '진도')}<div class="num"><b>${n}/${u.length}</b></div></button></li>`;
     }).join('')}</ul>`;
     const u = db.units.filter(x => x.classId === ui.cls), n = u.filter(x => x.done).length;
-    return head('진도 관리', btn('units-add', '단원 추가', '', 'pri')) + clsChips()
+    return head('진도 관리', btn('units-add', '단원 추가', '', 'pri')) + tabs + clsChips() + stuckNote()
       + (u.length ? `<div class="sum"><p>${u.length}개 단원 중 ${n}개 완료</p>${bar(n / u.length * 100, '진도')}</div><ul class="list">${u.map((x, i) => {
         const late = !x.done && x.plan && x.plan < T;
-        return `<li><label class="check"><input type="checkbox" data-chg="unit" data-id="${x.id}"${x.done ? ' checked' : ''}><div><b>${esc(x.title)}</b><span${late ? ' class="late"' : ''}>${x.done ? `${showDay(x.doneDate)} 완료` : x.plan ? `${showDay(x.plan)} 예정${late ? ', 지남' : ''}` : '예정일 없음'}</span></div></label>${i ? btn('unit-up', '위로', x.id) : ''}${btn('unit-edit', '고치기', x.id)}</li>`;
+        return `<li><label class="check"><input type="checkbox" data-chg="unit" data-id="${x.id}"${x.done ? ' checked' : ''}><div><b>${esc(x.title)}</b><span${late ? ' class="late"' : ''}>${x.done ? `${showDay(x.doneDate)} 완료` : x.plan ? `${showDay(x.plan)} 예정${late ? ', 지남' : ''}` : '예정일 없음'}${missionCount(x)}</span></div></label>${i ? btn('unit-up', '위로', x.id) : ''}${btn('unit-edit', '고치기', x.id)}</li>`;
       }).join('')}</ul>` : empty('이 반의 단원이 없습니다. 여러 단원을 한 번에 넣을 수 있습니다.'));
   },
 
@@ -437,11 +441,17 @@ const acts = {
   },
 
   // 진도
-  'units-add': () => form('단원 추가', [['text', '한 줄에 단원 하나씩 적어 주세요', 'area', { req: 1, rows: 8 }]], {}, o => {
-    o.text.split(/\r?\n/).map(x => x.trim()).filter(Boolean).forEach(title => db.units.push({ id: newId(), classId: ui.cls, title, done: false, doneDate: '', plan: '' }));
+  'units-add': () => form('단원 추가', [['text', '한 줄에 단원 하나씩 적어 주세요', 'area', { req: 1, rows: 8 }], ...(isShared(ui.cls) ? [taskField('학생 미션 (단원마다 똑같이)', TASKS())] : [])], {}, o => {
+    lines(o.text).forEach(title => db.units.push({ id: newId(), classId: ui.cls, title, done: false, doneDate: '', plan: '', tasks: o.todo == null ? TASKS() : keepTasks(TASKS(), o.todo) }));
     commit('단원을 추가했습니다.');
   }, { ok: '추가' }),
-  'unit-edit': id => edit('units', id, '단원', [['title', '단원', 'text', { req: 1 }], ['plan', '예정일', 'date'], ...(find('units', id).done ? [['doneDate', '완료일', 'date']] : [])], {}),
+  'unit-edit': id => {
+    const u = find('units', id);
+    edit('units', id, '단원', [['title', '단원', 'text', { req: 1 }], ['plan', '예정일', 'date'], ...(u.done ? [['doneDate', '완료일', 'date']] : []),
+      ...(isShared(u.classId) ? [taskField('학생 미션', u.tasks), ['same', '이 미션을 넣을 단원', 'select', { list: [['', '이 단원만'], ['1', '이 단원과 아직 안 나간 단원 모두']] }]] : [])], {}, {
+      check: (o, cur) => { const { todo, same } = o; delete o.todo; delete o.same; if (todo != null) db.units.forEach(x => { if (x === cur || (same && !x.done && x.classId === cur.classId)) x.tasks = keepTasks(x.tasks, todo); }); },
+    });
+  },
   'unit-up': id => {
     const i = db.units.findIndex(u => u.id === id), j = db.units.findLastIndex((u, k) => k < i && u.classId === db.units[i].classId);
     if (j >= 0) { [db.units[i], db.units[j]] = [db.units[j], db.units[i]]; commit(); }
@@ -556,36 +566,49 @@ document.addEventListener('paste', e => {
 });
 
 // ── 그리기와 이동 ──
-$('#nav').innerHTML = '<a class="mark" href="#home"><span class="logo">ƒ</span>FUNCTION</a>' + MENU.map(([k, t]) => `<a href="#${k}" class="${PHONE[k] ? '' : 'wide'}" data-nav="${k}">${icon(k)}<span class="l">${t}</span>${PHONE[k] ? `<span class="s">${PHONE[k]}</span>` : ''}</a>`).join('');
+// 메뉴: 선생님은 모든 화면, 승인된 학생은 세 가지, 로그인 전에는 없습니다.
+let menuFor;
+function drawMenu() {
+  const who = side === 'teacher' ? 'teacher' : net.me?.approved ? 'student' : '';
+  document.body.classList.toggle('stu', side !== 'teacher');
+  document.body.classList.toggle('bare', !who);
+  if (who === menuFor) return;
+  menuFor = who;
+  const list = who === 'teacher' ? MENU.map(([k, t]) => [k, t, k, PHONE[k]]) : who ? STUDENT_MENU.map(([k, t, i]) => [k, t, i, t]) : [];
+  $('#nav').innerHTML = list.length ? `<a class="mark" href="#${list[0][0]}"><span class="logo">ƒ</span>FUNCTION</a>` + list.map(([k, t, i, s]) => `<a href="#${k}" class="${s ? '' : 'wide'}" data-nav="${k}">${icon(i)}<span class="l">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</a>`).join('') : '';
+}
 
 function render() {
   if (ui.cls && !find('classes', ui.cls)) ui.cls = '';
-  const main = $('#main'), on = DETAIL[route]?.[1] || route;
+  const main = $('#main'), on = side === 'teacher' ? DETAIL[route]?.[1] || route : { post: ui.back ? 'map' : 'lessons', stage: 'map' }[route] || route;
   // 다시 그린 뒤에도 누르던 단추에 초점이 남도록 기억합니다.
   const f = document.activeElement, spot = f && main.contains(f) && (f.id ? '#' + CSS.escape(f.id) : ['act', 'chg', 'id', 'v'].filter(k => f.dataset[k] != null).map(k => `[data-${k}="${CSS.escape(f.dataset[k])}"]`).join(''));
+  drawMenu();
   $$('[data-nav]').forEach(a => a.dataset.nav === on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  document.body.classList.toggle('stu', side !== 'teacher');
   main.innerHTML = demoBar() + '<p class="savewarn" role="alert">기록을 저장하지 못하고 있습니다. 창을 닫으면 지금 넣은 내용이 사라집니다. 비공개 창인지, 저장 공간이 남았는지 확인해 주세요.</p>' + views[route]();
   document.body.classList.toggle('nosave', saveError && side === 'teacher');
   $$('.chips', main).forEach(c => { const p = $('[aria-pressed=true]', c); if (p) c.scrollLeft = p.offsetLeft - c.offsetLeft - 40; });
+  $$('.board', main).forEach(b => b.scrollLeft = parseFloat($('.me', b).style.left) / 100 * b.scrollWidth - b.clientWidth / 2);
   if (spot) $(spot, main)?.focus({ preventScroll: true });
   drawnOn = today();
 }
 function pick() {
   const m = location.hash.slice(1).match(/^([a-z]+)(?:-([a-z0-9-]+))?$/i), name = m?.[1];
   if (name === 'join' && side !== 'student') { setSide('student'); pull(); } // 선생님이 보낸 가입 주소로 들어온 학생
+  const old = route, from = arg ? `${route}-${arg}` : route;
   route = side === 'teacher' ? (Object.hasOwn(views, name) && !STUDENT_ONLY.includes(name) ? name : 'home') : studentRoute(name);
   arg = m?.[2] || '';
+  if (route === 'post' && old !== 'post') ui.back = ['map', 'stage'].includes(old) ? from : ''; // 진도 지도에서 연 글이면 '뒤로'가 지도로 갑니다.
 }
 function go() { pick(); render(); scrollTo(0, 0); }
 addEventListener('hashchange', () => { go(); $('#main').focus({ preventScroll: true }); });
 // 다른 창에서 고친 내용을 받아 와 서로 덮어쓰지 않게 합니다.
-addEventListener('storage', e => { if (e.key === KEY && e.newValue && side === 'teacher') { load(); render(); } });
+addEventListener('storage', e => { if (e.key === KEY && e.newValue && side === 'teacher') { load(); seeUnits(); render(); } });
 // 켜 둔 채 날짜가 바뀌면 다시 열었을 때 오늘 화면으로 고칩니다.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && drawnOn !== today() && side === 'teacher') render(); });
 
-Object.assign(views, shareViews); Object.assign(acts, shareActs);
-load(); go(); pull();
+Object.assign(views, shareViews, mapViews); Object.assign(acts, shareActs, mapActs);
+load(); seeUnits(); go(); pull();
 if (!preview) {
   navigator.storage?.persist?.().catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

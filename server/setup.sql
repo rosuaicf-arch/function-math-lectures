@@ -10,6 +10,7 @@
 --   3. 승인된 학생은 자기 반과 '모든 반'에 올라온 것만 봅니다. 고치거나 지울 수 없습니다.
 --   4. 학생은 다른 학생의 정보와 반 코드를 볼 수 없습니다.
 --   5. 만 14세 미만은 보호자 동의서를 확인한 날짜가 있어야 승인됩니다.
+--   6. 학생은 자기 미션 표시만 바꿀 수 있습니다. 다른 학생의 진도는 볼 수 없습니다.
 
 create extension if not exists pgcrypto with schema extensions;
 create schema if not exists private; -- 앱에서 바로 부를 수 없는 곳
@@ -48,6 +49,11 @@ create table if not exists public.posts (
 );
 
 create table if not exists private.teacher_codes (code text primary key);
+
+-- 진도 지도에 쓰는 칸 (이 기능이 없을 때 만든 서버에도 더해지도록 따로 적습니다)
+alter table public.classes add column if not exists units jsonb not null default '[]'; -- 단원과 미션. 선생님 기기의 '진도 관리'에서 보냅니다.
+alter table public.members add column if not exists done jsonb not null default '{}'; -- 마친 미션: {미션: [느낌, 마친 때, 다시 해낸 때]}
+alter table public.posts add column if not exists unit text; -- 어느 단원의 미션인지
 
 -- ── 누구인지 확인 ──
 create or replace function private.is_teacher() returns boolean
@@ -145,11 +151,31 @@ language sql stable security definer set search_path = '' as $$
   from public.classes c where c.code = upper(trim(given))
 $$;
 
-create or replace function public.me() returns table (id uuid, login text, name text, role text, approved boolean, class_name text)
+drop function if exists public.me(); -- 돌려주는 칸이 달라지면 지우고 다시 만들어야 합니다.
+create function public.me() returns table (id uuid, login text, name text, role text, approved boolean, class_name text, units jsonb, done jsonb)
 language sql stable security definer set search_path = '' as $$
-  select m.id, m.login, m.name, m.role, m.approved, c.name
+  select m.id, m.login, m.name, m.role, m.approved, c.name, case when m.approved then c.units end, m.done
   from public.members m left join public.classes c on c.id = m.class_id where m.id = auth.uid()
 $$;
+
+-- 학생이 자기 미션에 표시합니다. feel: 0 표시 지우기, 1 쉬웠어요, 2 할 만했어요, 3 어려웠어요, 4 어려웠지만 다시 해냄
+create or replace function public.mark(item text, feel int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  mine jsonb;
+begin
+  select m.done into mine from public.members m where m.id = auth.uid() and m.role = 'student' and m.approved for update;
+  if not found then raise exception '승인된 학생만 할 수 있습니다.' using errcode = '42501'; end if;
+  if item is null or feel is null or item !~ '^[A-Za-z0-9.-]{1,80}$' or feel not between 0 and 4
+    or (feel = 4 and (mine -> item ->> 0) is distinct from '3')
+    or (feel > 0 and mine -> item is null and (select count(*) from jsonb_object_keys(mine)) >= 1000)
+  then raise exception '표시할 수 없는 미션입니다.'; end if;
+  update public.members m set done = case
+    when feel = 0 then mine - item
+    when feel = 4 then mine || jsonb_build_object(item, jsonb_build_array(3, mine -> item -> 1, now()))
+    else mine || jsonb_build_object(item, jsonb_build_array(feel, coalesce(mine -> item -> 1, to_jsonb(now())))) end
+  where m.id = auth.uid();
+end $$;
 
 create or replace function public.leave() returns void
 language sql security definer set search_path = '' as $$
@@ -184,11 +210,11 @@ language sql volatile set search_path = '' as $$
 $$;
 
 revoke execute on all functions in schema private from public, anon, authenticated;
-revoke execute on function public.find_class(text), public.me(), public.leave(), public.remove_member(uuid), public.reset_password(uuid, text) from public, anon, authenticated;
+revoke execute on function public.find_class(text), public.me(), public.mark(text, int), public.leave(), public.remove_member(uuid), public.reset_password(uuid, text) from public, anon, authenticated;
 grant usage on schema private to authenticated;
 grant execute on function private.is_teacher() to authenticated;
 grant execute on function public.find_class(text) to anon, authenticated;
-grant execute on function public.me(), public.leave(), public.remove_member(uuid), public.reset_password(uuid, text) to authenticated;
+grant execute on function public.me(), public.mark(text, int), public.leave(), public.remove_member(uuid), public.reset_password(uuid, text) to authenticated;
 
 -- ── 결과: 선생님 등록 코드 ──
 select coalesce(

@@ -1,6 +1,7 @@
 // 데이터: 저장, 불러오기, 계산. 화면 코드는 app.js에 있습니다.
 // 모든 기록은 이 기기의 브라우저(localStorage)에만 저장되고 밖으로 전송되지 않습니다.
 const KEY = 'function-app-v1';
+const TASKS = () => [{ id: 'a', title: '교재 문제 풀기', made: '' }, { id: 'b', title: '오답 고치기', made: '' }]; // 새 단원에 넣어 주는 학생 미션. made는 나중에 더한 때
 const ATT = ['출석', '지각', '결석'], HW = ['완료', '미흡', '미이행'], STATUS = ['재원', '휴원', '퇴원'];
 
 // 목록마다 들어가는 글자 칸. 저장된 기록이나 백업을 읽을 때 빠진 칸을 채웁니다.
@@ -33,7 +34,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 
 // ── 저장과 불러오기 ──
 function emptyDb() {
-  const d = { v: 1, sample: false, lastBackup: '', settings: { academy: '', teacher: '' }, attendance: {}, comments: {} };
+  const d = { v: 1, sample: false, lastBackup: '', settings: { academy: '', teacher: '' }, attendance: {}, comments: {}, unsent: [] };
   LISTS.forEach(k => d[k] = []);
   return d;
 }
@@ -59,6 +60,8 @@ function normalize(x) {
   d.students.forEach(s => { if (!STATUS.includes(s.status)) s.status = '재원'; });
   d.tests.forEach(t => { t.max = t.max > 0 ? Number(t.max) : 100; t.scores = pick(t.scores, n => Number.isFinite(n) && n >= 0); });
   d.homework.forEach(h => h.status = pick(h.status, v => HW.includes(v)));
+  d.units.forEach(u => u.tasks = Array.isArray(u.tasks) ? u.tasks.filter(t => isObj(t) && /^[a-z0-9]+$/i.test(t.id) && str(t.title)).map(t => ({ id: String(t.id), title: str(t.title), made: str(t.made) })) : TASKS());
+  d.unsent = Array.isArray(x.unsent) ? x.unsent.map(str) : [];
   d.attendance = pick(x.attendance, (_, day) => isDay(day));
   for (const day in d.attendance) d.attendance[day] = pick(d.attendance[day], v => ATT.includes(v));
   d.comments = pick(x.comments, v => typeof v === 'string');
@@ -89,6 +92,8 @@ const find = (list, id) => db[list].find(x => x.id === id);
 const className = id => find('classes', id)?.name || '반 없음';
 const studentName = id => find('students', id)?.name || '삭제된 학생';
 const byName = (a, b) => a.name.localeCompare(b.name, 'ko');
+// 학생에게 보이는 단원의 모양. 예정일은 보내지 않습니다.
+const shared = ({ id, title, done, doneDate, tasks }) => ({ id, title, done, doneDate, tasks });
 const active = cid => db.students.filter(s => s.status === '재원' && (!cid || s.classId === cid)).sort(byName);
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const r1 = n => n == null ? '–' : String(Math.round(n * 10) / 10);
@@ -227,7 +232,7 @@ function sampleDb() {
       d.tests.push({ id: c.id + 't' + i, classId: c.id, type, title, date, max, scores });
     });
     units[c.id].forEach((title, i) => d.units.push({
-      id: c.id + 'u' + i, classId: c.id, title, done: i < 4, doneDate: i < 4 ? at(.2 + i * .25) : '', plan: i < 4 ? '' : next[(i - 3) * c.days.length - 1] || '',
+      id: c.id + 'u' + i, classId: c.id, title, done: i < 4, doneDate: i < 4 ? at(.2 + i * .25) : '', plan: i < 4 ? '' : next[(i - 3) * c.days.length - 1] || '', tasks: i === 4 ? [{ id: 'a', title: '유형 문제집 45~52쪽', made: '' }, { id: 'b', title: '오답 고치기', made: '' }] : TASKS(),
     }));
     for (let i = 0; i < 4; i++) {
       const status = {};

@@ -72,7 +72,8 @@ function realCloud() {
         run(() => sb.from('members').select().eq('role', 'student').order('created_at'))]);
       return { posts, classes, members };
     },
-    addClass: (id, name) => run(() => sb.from('classes').insert({ id, name, code: newCode() })),
+    mark: (item, feel) => run(() => sb.rpc('mark', { item, feel })),
+    addClass: (id, name, units) => run(() => sb.from('classes').insert({ id, name, units, code: newCode() })),
     setClass: (id, o) => run(() => sb.from('classes').update(o).eq('id', id)),
     removeClass: id => run(() => sb.from('classes').delete().eq('id', id)),
     setMember: (id, o) => run(() => sb.from('members').update(o).eq('id', id)),
@@ -103,20 +104,20 @@ function demoCloud() {
   const KEEP = 'function-demo-v1', files = new Map();
   let d;
   try { d = JSON.parse(localStorage.getItem(KEEP)); } catch {}
-  if (d?.v !== 1) d = sampleCloud();
+  if (d?.v !== 2) d = sampleCloud();
   const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(d)); } catch {} };
   const member = id => d.members.find(m => m.id === id), cls = id => d.classes.find(c => c.id === id);
   const student = () => side === 'teacher' ? null : member(d.who);
   return {
     demo: true, people: () => d.members.map(m => [m.id, `${m.name} (${m.approved ? cls(m.class_id).name : '승인 전'})`]), who: () => d.who, become: id => { d.who = id; keep(); },
-    async me() { const m = student(); return side === 'teacher' ? { name: '선생님', role: 'teacher', approved: true } : m ? { ...m, class_name: cls(m.class_id).name } : null; },
+    async me() { const m = student(); return side === 'teacher' ? { name: '선생님', role: 'teacher', approved: true } : m ? structuredClone({ ...m, class_name: cls(m.class_id).name, units: m.approved ? cls(m.class_id).units : null }) : null; },
     async findClass(code) { const c = d.classes.find(x => x.code === code.trim().toUpperCase()); return c ? { class_name: c.name, teacher_name: '체험' } : null; },
     async signUp({ login, name, code, under14 }) {
       const c = d.classes.find(x => x.code === code.trim().toUpperCase());
       if (!c) throw new Error('없는 반 코드입니다.');
       if (d.members.some(m => m.login === login)) throw new Error(SAY.user_already_exists);
       d.who = newId();
-      d.members.push({ id: d.who, login, name, role: 'student', class_id: c.id, approved: false, under14, consent_on: null, created_at: new Date().toISOString() }); keep();
+      d.members.push({ id: d.who, login, name, role: 'student', class_id: c.id, approved: false, under14, consent_on: null, done: {}, created_at: new Date().toISOString() }); keep();
     },
     async signIn(login) { const m = d.members.find(x => x.login === login); if (!m) throw new Error(SAY.invalid_credentials); d.who = m.id; keep(); },
     async signOut() { d.who = ''; keep(); },
@@ -126,7 +127,12 @@ function demoCloud() {
       const m = student(), posts = d.posts.filter(p => !m || m.approved && (!p.class_id || p.class_id === m.class_id)).sort((a, b) => b.created_at.localeCompare(a.created_at));
       return structuredClone(m ? { posts, classes: [], members: [m] } : { posts, classes: d.classes, members: d.members });
     },
-    async addClass(id, name) { d.classes.push({ id, name, code: newCode() }); keep(); },
+    async mark(item, feel) {
+      const { done } = student(), was = done[item], now = new Date().toISOString();
+      if (!feel) delete done[item]; else done[item] = feel === 4 ? [3, was[1], now] : [feel, was?.[1] || now];
+      keep();
+    },
+    async addClass(id, name, units) { d.classes.push({ id, name, units, code: newCode() }); keep(); },
     async setClass(id, o) { Object.assign(cls(id), o); keep(); },
     async removeClass(id) { if ([...d.members, ...d.posts].some(x => x.class_id === id)) throw new Error(SAY[23503]); d.classes = d.classes.filter(c => c.id !== id); keep(); },
     async setMember(id, o) { Object.assign(member(id), o); keep(); },
@@ -160,21 +166,26 @@ function samplePdf(title) {
   return new Blob([Uint8Array.from(s, x => x.charCodeAt(0))], { type: 'application/pdf' });
 }
 function sampleCloud() {
-  const at = n => parseDay(addDays(today(), -n)).toISOString(), pdf = file_name => ({ path: 'sample', file_name });
-  const who = (id, login, name, class_id, approved, under14, n) => ({ id, login, name, role: 'student', class_id, approved, under14, consent_on: null, created_at: at(n) });
-  const post = (id, class_id, title, video, file, memo, n) => ({ id, class_id, title, memo, video: video ? DEMO_VIDEO : '', path: null, file_name: null, file_size: null, ...file, created_at: at(n) });
+  const at = n => parseDay(addDays(today(), -n)).toISOString(), pdf = file_name => ({ path: 'sample', file_name }), units = c => sampleDb().units.filter(u => u.classId === c).map(shared);
+  const who = (id, login, name, class_id, approved, under14, n, done = {}) => ({ id, login, name, role: 'student', class_id, approved, under14, consent_on: null, created_at: at(n), done });
+  const post = (id, class_id, unit, title, video, file, memo, n) => ({ id, class_id, unit, title, memo, video: video ? DEMO_VIDEO : '', path: null, file_name: null, file_size: null, ...file, created_at: at(n) });
+  // 마친 미션: 미션, 느낌, 며칠 전, 다시 해낸 날
+  const done = list => Object.fromEntries(list.map(([item, feel, n, again]) => [item, again == null ? [feel, at(n)] : [feel, at(n), at(again)]]));
   return {
-    v: 1, who: 'm1',
-    classes: [{ id: 'c1', name: '고1 공통수학', code: 'KTR4M8' }, { id: 'c2', name: '중3 심화', code: 'W7HPX3' }, { id: 'c3', name: '중1 선행', code: 'D9QNE5' }],
-    members: [who('m1', 'gaon77', '김가온', 'c1', true, false, 20), who('m2', 'daon22', '박다온', 'c1', true, false, 20), who('m3', 'bada08', '강바다', 'c2', true, false, 18),
+    v: 2, who: 'm1',
+    classes: [{ id: 'c1', name: '고1 공통수학', code: 'KTR4M8', units: units('c1') }, { id: 'c2', name: '중3 심화', code: 'W7HPX3', units: units('c2') }, { id: 'c3', name: '중1 선행', code: 'D9QNE5', units: [] }],
+    members: [
+      who('m1', 'gaon77', '김가온', 'c1', true, false, 20, done([['c1u0.a', 1, 15], ['c1u0.b', 2, 14], ['c1u1.a', 3, 8, 6], ['c1u1.b', 2, 7], ['c1u2.a', 1, 6], ['p2', 3, 3], ['c1u3.a', 2, 3], ['c1u3.b', 2, 2], ['c1u2.b', 2, 2]])),
+      who('m2', 'daon22', '박다온', 'c1', true, false, 20, done([['c1u0.a', 2, 16], ['c1u0.b', 2, 15], ['c1u1.a', 3, 9]])),
+      who('m3', 'bada08', '강바다', 'c2', true, false, 21, done([['c2u0.a', 1, 20], ['c2u0.b', 1, 19], ['p5', 1, 7], ['c2u1.a', 2, 12], ['c2u1.b', 1, 11], ['c2u2.a', 2, 5], ['c2u2.b', 2, 4], ['p4', 1, 1], ['c2u3.a', 3, 1]])),
       who('m4', 'raon33', '이라온', 'c1', false, false, 1), who('m5', 'edeun7', '서이든', 'c3', false, true, 0)],
     posts: [
-      post('p1', 'c1', '인수분해 공식 총정리', true, pdf('인수분해 공식 정리.pdf'), '영상을 먼저 보고 프린트의 1번부터 10번까지 풀어 오세요.', 1),
-      post('p2', 'c1', '복소수의 거듭제곱', true, null, '주기가 4인 이유를 설명합니다.', 4),
-      post('p3', null, '오답 노트 양식', false, pdf('오답 노트 양식.pdf'), '인쇄해서 쓰세요.', 6),
-      post('p4', 'c2', '곱셈 공식의 변형', true, pdf('곱셈 공식의 변형.pdf'), '', 2),
-      post('p5', 'c2', '실수와 그 계산 주간 테스트 해설', false, pdf('주간 테스트 해설.pdf'), '', 8),
-      post('p6', 'c3', '소인수분해 처음부터', true, null, '', 3),
+      post('p1', 'c1', 'c1u2', '인수분해 공식 총정리', true, pdf('인수분해 공식 정리.pdf'), '영상을 먼저 보고 프린트의 1번부터 10번까지 풀어 오세요.', 3),
+      post('p2', 'c1', 'c1u3', '복소수의 거듭제곱', true, null, '주기가 4인 이유를 설명합니다.', 4),
+      post('p3', null, null, '오답 노트 양식', false, pdf('오답 노트 양식.pdf'), '인쇄해서 쓰세요.', 6),
+      post('p4', 'c2', 'c2u2', '곱셈 공식의 변형', true, pdf('곱셈 공식의 변형.pdf'), '', 2),
+      post('p5', 'c2', 'c2u1', '실수와 그 계산 주간 테스트 해설', false, pdf('주간 테스트 해설.pdf'), '', 8),
+      post('p6', 'c3', null, '소인수분해 처음부터', true, null, '', 3),
     ],
   };
 }

@@ -16,7 +16,7 @@ function setSide(v) {
 // 로그인 상태에 따라 열 수 있는 학생 화면. 첫 번째가 기본입니다.
 function studentRoute(name) {
   if (!side) return 'start';
-  const can = net.me === undefined ? ['loading'] : !net.me ? ['login', 'join'] : net.me.approved ? ['lessons', 'post', 'my'] : ['wait', 'my'];
+  const can = net.me === undefined ? ['loading'] : !net.me ? ['login', 'join'] : net.me.approved ? ['lessons', 'post', 'map', 'stage', 'my'] : ['wait', 'my'];
   return can.includes(name) ? name : can[0];
 }
 
@@ -33,8 +33,9 @@ async function pull() {
   if (n !== pullNo) return; // 그사이 새로 받기 시작했으면 늦게 온 답은 버립니다.
   Object.assign(net, got);
   if (side === 'student' && net.me?.role === 'teacher') return shareActs.side('teacher');
+  if (!net.err) sendUnits();
   const typing = ['login', 'join'].includes(route) && !net.me; // 가입 정보를 적는 중이면 지우지 않습니다.
-  const visible = side !== 'teacher' || ['home', 'materials', 'post', 'setup'].includes(route) || (route === 'students' && ui.stab === 'app');
+  const visible = side !== 'teacher' || ['home', 'materials', 'post', 'setup', 'progress', 'pupil'].includes(route) || (route === 'students' && ui.stab === 'app');
   if (JSON.stringify(net) !== was && visible && !typing) { pick(); render(); }
 }
 // 단추를 눌러 서버에 바로 보내는 일. 끝나기 전에 또 누르면 무시합니다.
@@ -48,8 +49,8 @@ async function remote(work, msg) {
 // ── 개인정보 안내: 가입 화면에 보여 주고 보호자 동의서에도 그대로 인쇄합니다. 여기를 바꾸면 두 곳이 함께 바뀝니다 ──
 const privacy = who => [
   ['받는 사람', who],
-  ['받는 정보', '학생 이름, 아이디, 비밀번호, 반, 만 14세 이상인지 여부, 접속 기록(접속한 때, IP 주소, 기기 종류)'],
-  ['쓰는 목적', '우리 반 학생인지 확인하고 수업 영상과 자료를 보여 주는 데 씁니다.'],
+  ['받는 정보', '학생 이름, 아이디, 비밀번호, 반, 만 14세 이상인지 여부, 마친 미션과 그 날짜와 느낌, 접속 기록(접속한 때, IP 주소, 기기 종류)'],
+  ['쓰는 목적', '우리 반 학생인지 확인하고, 수업 영상과 자료를 보여 주고, 공부한 진도를 확인하는 데 씁니다.'],
   ['보관 기간', '탈퇴하거나 수강이 끝날 때까지 보관하고, 그 뒤 바로 지웁니다.'],
   ['보관하는 곳', '해외 회사 Supabase가 운영하는 서울 서버입니다. 비밀번호는 알아볼 수 없게 바꾸어 저장하므로 선생님도 볼 수 없습니다.'],
   ['영상', '영상은 유튜브에서 재생됩니다. 유튜브가 자체 방침에 따라 시청 기록을 모을 수 있습니다.'],
@@ -66,8 +67,9 @@ const dayOf = p => ymd(new Date(p.created_at));
 const size = n => !n ? '' : n >= 2 ** 20 ? `${r1(n / 2 ** 20)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`;
 const ext = p => p.file_name.match(/\.(\w{1,5})$/)?.[1].toUpperCase() || '파일';
 const netClass = id => net.classes.find(c => c.id === id)?.name || (id ? net.me?.class_name : '모든 반');
+const unitName = p => (net.classes.find(c => c.id === p.class_id)?.units || net.me?.units || []).find(u => u.id === p.unit)?.title;
 const postInfo = p => [p.video && '영상', p.path && `${ext(p)} ${size(p.file_size)}`.trim()].filter(Boolean).join(' + ');
-const postRow = (p, more = '') => `<li><a class="row" href="#post-${p.id}"><i class="kind${p.video ? '' : ' doc'}">${icon(p.video ? 'play' : 'reports')}</i><div><b>${esc(p.title)}</b><span>${facts([side === 'teacher' && netClass(p.class_id), showDay(dayOf(p)), postInfo(p)])}</span></div></a>${more || (p.path ? btn('get', '받기', p.id) : '')}</li>`;
+const postRow = (p, more = '') => `<li><a class="row" href="#post-${p.id}"><i class="kind${p.video ? '' : ' doc'}">${icon(p.video ? 'play' : 'reports')}${net.me?.done?.[p.id] ? PEN : ''}</i><div><b>${esc(p.title)}</b><span>${facts([side === 'teacher' && netClass(p.class_id), unitName(p), showDay(dayOf(p)), postInfo(p), net.me?.done?.[p.id] && '마침'])}</span></div></a>${more || (p.path ? btn('get', '받기', p.id) : '')}</li>`;
 // 연결이 끊겼지만 전에 받아 둔 목록이 있을 때
 const netWarn = () => net.err ? `<p class="late">${esc(net.err)} 아래는 전에 받아 둔 내용입니다. ${btn('again', '다시 시도')}</p>` : '';
 const demoBar = () => cloud.demo && side === 'student' ? `<div class="demo"><label for="who">체험판</label><select id="who" aria-label="누구의 화면을 볼지">${opts([...cloud.people(), ['', '로그인 전']], cloud.who())}</select>${btn('side', '선생님 화면으로', 'teacher')}</div>` : '';
@@ -107,21 +109,21 @@ const shareViews = {
 
   lessons() {
     const list = net.posts.filter(p => ui.kind === 'video' ? p.video : ui.kind === 'file' ? p.path : true);
-    return `<section class="top"><div class="brand"><span class="logo">ƒ</span><div><h1>FUNCTION</h1><p>${facts([net.me.class_name, net.me.name])}</p></div><a href="#my" class="gear" aria-label="내 정보">${icon('person')}</a></div></section>`
+    return `<section class="top"><div class="brand"><span class="logo">ƒ</span><div><h1>FUNCTION</h1><p>${facts([net.me.class_name, net.me.name])}</p></div></div>${net.me.units.length ? `<a class="lvl" href="#map">${level(mine())}</a>` : ''}</section>`
       + netWarn() + chips('kind', [['', '전체'], ['video', '영상'], ['file', '자료']], ui.kind, '종류')
       + (list.length ? `<ul class="list posts">${list.map(p => postRow(p)).join('')}</ul>` : empty(net.posts.length ? '이 종류로 올라온 것이 없습니다.' : '아직 올라온 영상이나 자료가 없습니다.'));
   },
 
   post() {
-    const p = net.posts.find(x => x.id === arg), back = side === 'student' ? 'lessons' : 'materials';
+    const p = net.posts.find(x => x.id === arg), back = side === 'student' ? ui.back || 'lessons' : 'materials';
     if (!p) return head(net.me === undefined ? '불러오는 중입니다' : '볼 수 없는 글입니다', '', back) + (net.me === undefined ? '' : empty('지워졌거나 다른 반에 올라온 글입니다.'));
-    return head(p.title, side === 'teacher' ? btn('post-edit', '고치기', p.id) : '', back) + `<p class="meta">${facts([netClass(p.class_id), showDay(dayOf(p))])}</p>${player(p)}`
-      + (p.memo ? `<p>${multiline(p.memo)}</p>` : '') + (p.path ? `<div class="file"><i class="kind doc">${icon('reports')}</i><div><b>${esc(p.file_name)}</b><span>${size(p.file_size)}</span></div>${btn('get', '받기', p.id, 'pri')}</div>` : '');
+    return head(p.title, side === 'teacher' ? btn('post-edit', '고치기', p.id) : '', back) + `<p class="meta">${facts([netClass(p.class_id), unitName(p), showDay(dayOf(p))])}</p>${player(p)}`
+      + (p.memo ? `<p>${multiline(p.memo)}</p>` : '') + (p.path ? `<div class="file"><i class="kind doc">${icon('reports')}</i><div><b>${esc(p.file_name)}</b><span>${size(p.file_size)}</span></div>${btn('get', '받기', p.id)}</div>` : '') + questBox(p);
   },
 
-  my: () => head('내 정보', '', net.me.approved ? 'lessons' : 'wait') + terms([['이름', net.me.name], ['아이디', net.me.login], ['반', net.me.class_name]])
+  my: () => head('내 정보', '', net.me.approved ? '' : 'wait') + terms([['이름', net.me.name], ['아이디', net.me.login], ['반', net.me.class_name]])
     + `<div class="acts">${btn('pw', '비밀번호 바꾸기')}${btn('out', '로그아웃')}</div>
-      <section><h2>회원 탈퇴</h2><p>탈퇴하면 이름과 아이디가 서버에서 바로 지워지고, 영상과 자료를 더 볼 수 없습니다.</p>${btn('leave', '탈퇴하기', '', 'del')}</section>`,
+      <section><h2>회원 탈퇴</h2><p>탈퇴하면 이름과 아이디, 진도 기록이 서버에서 바로 지워지고, 영상과 자료를 더 볼 수 없습니다.</p>${btn('leave', '탈퇴하기', '', 'del')}</section>`,
 
   // 만 14세 미만 학생의 보호자에게 받는 종이 동의서
   consent() {
@@ -138,7 +140,7 @@ const shareViews = {
 // ── 선생님: 서버에 로그인했는지 확인하고, 아니면 그 안내를 돌려줍니다 ──
 function gate() {
   if (net.me === undefined) return shareViews.loading();
-  if (!net.me) return empty('학생용 서버에 로그인하면 가입 신청을 승인하고 영상과 자료를 올릴 수 있습니다.', `<div class="acts">${btn('net-in', '선생님 로그인', '', 'pri')}${btn('net-new', '처음 등록')}</div>`);
+  if (!net.me) return empty('학생용 서버에 로그인하면 가입 신청을 승인하고, 영상과 자료를 올리고, 학생마다 진도를 볼 수 있습니다.', `<div class="acts">${btn('net-in', '선생님 로그인', '', 'pri')}${btn('net-new', '처음 등록')}</div>`);
   if (net.me.role !== 'teacher') return empty('학생 계정으로 로그인되어 있습니다.', btn('out', '로그아웃'));
   return '';
 }
@@ -239,7 +241,7 @@ const shareActs = {
   },
 
   // 반 코드
-  'c-add': id => remote(() => cloud.addClass(id, find('classes', id).name), '반 코드를 만들었습니다.'),
+  'c-add': id => remote(() => cloud.addClass(id, find('classes', id).name, unitsOf(id)), '반 코드를 만들었습니다.'),
   'c-edit': id => {
     const c = net.classes.find(x => x.id === id);
     form('반 코드 고치기', [['name', '학생에게 보이는 반 이름', 'text', { req: 1 }]], c, async o => { await cloud.setClass(id, o); await pull(); toast('저장했습니다.'); },
@@ -251,22 +253,26 @@ const shareActs = {
 
   // 영상·파일 올리기
   'post-edit': id => {
-    const p = net.posts.find(x => x.id === id);
+    const p = net.posts.find(x => x.id === id), units = cid => net.classes.find(c => c.id === cid)?.units || [], unitOpts = cid => [['', '고르지 않음'], ...units(cid).map(u => [u.id, u.title])];
+    const unitFor = cid => cid === p?.class_id ? p.unit : units(cid).find(u => !u.done)?.id || ''; // 새로 올리면 지금 배우는 단원을 골라 둡니다.
     form(p ? '올린 것 고치기' : '영상·파일 올리기', [
       ['title', '제목', 'text', { req: 1, ph: '예: 인수분해 공식 총정리' }],
       ['class_id', '볼 수 있는 반', 'select', { list: [...(p ? [] : [['-', '반을 골라 주세요']]), ...net.classes.map(c => [c.id, c.name]), ['', '모든 반']] }],
+      ['unit', '단원', 'select', { list: unitOpts(p ? p.class_id : ui.pcls), hint: '단원을 고르면 그 단원의 미션이 되어 학생의 진도 지도에 나옵니다.' }],
       ['video', '유튜브 영상 주소', 'url', { ph: 'https://youtu.be/', hint: "유튜브에 '일부 공개'로 올린 뒤 공유 단추에서 복사한 주소를 넣습니다." }],
       ['file', `파일 (${MAX_MB}MB까지)`, 'file', { now: p?.file_name }],
       ['memo', '설명', 'area', { rows: 3 }],
-    ], p ? { ...p, class_id: p.class_id || '', video: p.video && 'https://youtu.be/' + p.video } : { class_id: ui.pcls || '-' }, async o => {
+    ], p ? { ...p, class_id: p.class_id || '', video: p.video && 'https://youtu.be/' + p.video } : { class_id: ui.pcls || '-', unit: unitFor(ui.pcls) }, async o => {
       const video = videoId(o.video);
       if (o.class_id === '-') return '볼 수 있는 반을 골라 주세요.';
       if (o.video && !video) return '유튜브 영상 주소가 아닙니다. 유튜브의 공유 단추에서 복사한 주소를 넣어 주세요.';
       if (!video && !o.file && !p?.path) return '유튜브 주소나 파일 가운데 하나는 넣어 주세요.';
       if (o.file?.size > MAX_MB * 2 ** 20) return `파일이 ${MAX_MB}MB보다 큽니다. 영상은 유튜브에 올리고 주소를 넣어 주세요.`;
-      await cloud.savePost(p, { title: o.title, class_id: o.class_id || null, video, memo: o.memo }, o.file); await pull();
+      await cloud.savePost(p, { title: o.title, class_id: o.class_id || null, unit: o.unit || null, video, memo: o.memo }, o.file); await pull();
       toast(p ? '고쳤습니다. 학생 화면에도 바로 바뀝니다.' : '올렸습니다. 학생 화면에 바로 보입니다.');
     }, { ok: p ? '저장' : '올리기', onDelete: p && (() => ask(`'${p.title}'을 지울까요?`, '학생 화면에서도 바로 사라지고 되돌릴 수 없습니다. 유튜브에 있는 영상은 그대로입니다.', '지우기', async () => { if (await remote(() => cloud.removePost(p), '지웠습니다.') && route === 'post') location.hash = 'materials'; })) });
+    const c = $('#f-class_id'), u = $('#f-unit');
+    (c.onchange = e => { if (e) u.innerHTML = opts(unitOpts(c.value), unitFor(c.value)); u.disabled = u.length < 2; })();
   },
   'print-consent': () => preview ? toast('미리보기에서는 인쇄할 수 없습니다.') : print(),
 };
