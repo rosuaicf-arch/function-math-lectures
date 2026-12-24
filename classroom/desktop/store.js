@@ -21,14 +21,14 @@ const write = (file, text) => { // 쓰다가 꺼져도 원래 파일이 남도�
 class Store {
   constructor(dir) {
     this.dir = dir; this.file = path.join(dir, 'data.json'); this.bdir = path.join(dir, '자동백업');
-    this.k = null; this.enc = false; this.ready = false; this.pending = null;
+    this.k = null; this.enc = false; this.ready = false; this.pending = null; this.gen = 0; this.bakAt = 0; this.busy = null;
     fs.mkdirSync(this.bdir, { recursive: true });
   }
   days() { return fs.readdirSync(this.bdir).filter(f => f.endsWith('.json') && DAY.test(f.slice(0, -5))).map(f => f.slice(0, -5)).sort().reverse(); }
   bfile(d) { if (!DAY.test(d)) throw new Error('날짜가 올바르지 않습니다.'); return path.join(this.bdir, d + '.json'); }
   static parse(text) { const o = JSON.parse(text); if (!o || typeof o !== 'object' || !(o.enc === 1 || o.v === 1)) throw new Error('모양이 다른 파일'); return o; }
   load() {
-    this.ready = false; this.k = null; this.enc = false;
+    this.ready = false; this.k = null; this.enc = false; this.bakAt = 0; this.last = undefined;
     if (!fs.existsSync(this.file) && !this.days().length) { this.ready = true; return { data: null }; }
     let text = null, note = '';
     try { text = fs.readFileSync(this.file, 'utf8'); Store.parse(text); } catch {
@@ -45,17 +45,35 @@ class Store {
     if (!this.enc) return null;
     try { const salt = Buffer.from(this.enc.salt, 'base64'), key = derive(String(pw), salt), text = unseal(this.enc, key); this.k = { key, salt }; this.ready = true; return text; } catch { return null; }
   }
-  save(text) { if (this.ready) this.pending = text; }
+  save(text) { if (this.ready) this.pending = this.last = text; }
   flush() {
     if (this.pending === null || !this.ready) return;
     const out = seal(this.pending, this.k);
-    write(this.file, out); write(this.bfile(day()), out); this.pending = null;
+    this.gen++; write(this.file, out); write(this.bfile(day()), out); this.pending = null; this.bakAt = Date.now();
     for (const d of this.days().slice(KEEP)) fs.rmSync(this.bfile(d));
   }
+  // 평소 저장: 화면이 기다리지 않도록 뒤에서 쓴다. 그 사이 flush()가 끼어들면 늦은 쪽(여기)은 버린다.
+  async flushAsync() {
+    if (this.busy) return this.busy;
+    this.busy = (async () => {
+      while (this.pending !== null && this.ready) {
+        const text = this.pending, g = ++this.gen, tmp = this.file + '.bg'; this.pending = null;
+        try {
+          const f = await fs.promises.open(tmp, 'w'); try { await f.writeFile(seal(text, this.k)); await f.sync(); } finally { await f.close(); }
+        } catch (e) { if (g === this.gen) this.pending ??= text; throw e; }
+        if (g !== this.gen) continue;
+        fs.renameSync(tmp, this.file);
+        if (Date.now() - this.bakAt > 6e5) { this.bakAt = Date.now(); await fs.promises.copyFile(this.file, this.bfile(day())); }
+      }
+    })();
+    try { await this.busy; } finally { this.busy = null; }
+  }
   open(text) { const o = Store.parse(text); if (!o.enc) return text; const salt = Buffer.from(o.salt, 'base64'); if (!this.k || !salt.equals(this.k.salt)) throw new Error('다른 비밀번호로 잠긴 백업입니다.'); return unseal(o, this.k.key); }
-  backup(d) { this.flush(); return this.open(fs.readFileSync(this.bfile(d), 'utf8')); }
+  backup(d) { this.finish(); return this.open(fs.readFileSync(this.bfile(d), 'utf8')); }
+  // 뒤에서 쓰던 것까지 지금 끝낸다
+  finish() { if (this.last !== undefined && this.pending === null && this.busy) this.pending = this.last; this.flush(); }
   setPassword(old, pw) {
-    this.flush();
+    this.finish();
     if (!fs.existsSync(this.file)) return '아직 저장된 자료가 없습니다.';
     if (this.k && !crypto.timingSafeEqual(derive(String(old), this.k.salt), this.k.key)) return '지금 비밀번호가 맞지 않습니다.';
     if (pw && pw.length < 4) return '비밀번호는 4자 이상이어야 합니다.';

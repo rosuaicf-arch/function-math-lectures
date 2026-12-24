@@ -23,37 +23,25 @@ jobs:
         run: npm run dist
       - name: 설치
         run: |
-          $p = Start-Process dist/ClassroomPro_Setup_2.0.0.exe -ArgumentList '/S' -PassThru
+          $p = Start-Process (Get-Item dist/ClassroomPro_Setup_*.exe) -ArgumentList '/S' -PassThru
           if (-not $p.WaitForExit(180000)) { throw '설치가 끝나지 않음' }
           $exe = "$env:LOCALAPPDATA/Programs/ClassroomPro/ClassroomPro.exe"
           if (-not (Test-Path $exe)) { throw "설치된 파일 없음 (종료 코드 $($p.ExitCode))" }
-          Get-ChildItem "$env:USERPROFILE/Desktop", "$env:APPDATA/Microsoft/Windows/Start Menu/Programs" -Filter *.lnk | Select-Object -Expand Name
-      - name: 설치본 자가 점검
+          Get-ChildItem "$env:USERPROFILE/Desktop" -Filter *.lnk | Select-Object -Expand Name
+      - name: 자가 점검과 속도 (학생 30명, 1년치 자료)
         run: |
-          $env:CLASSROOM_DATA = "$env:RUNNER_TEMP/t-setup"; mkdir $env:CLASSROOM_DATA | Out-Null
-          $p = Start-Process "$env:LOCALAPPDATA/Programs/ClassroomPro/ClassroomPro.exe" -ArgumentList '--selftest' -PassThru
-          $ok = $p.WaitForExit(120000)
-          Get-Content "$env:CLASSROOM_DATA/selftest.log" -Encoding utf8
-          if (-not $ok -or $p.ExitCode -ne 0) { throw "점검 실패 (끝남: $ok, 코드: $($p.ExitCode))" }
-      - name: 포터블 자가 점검
-        if: always()
-        run: |
-          $env:CLASSROOM_DATA = "$env:RUNNER_TEMP/t-portable"; mkdir $env:CLASSROOM_DATA | Out-Null
-          $t = Get-Date; $p = Start-Process dist/ClassroomPro_Portable_2.0.0.exe -ArgumentList '--selftest' -PassThru
-          $ok = $p.WaitForExit(180000); "걸린 시간 $([int]((Get-Date) - $t).TotalSeconds)초"
-          Get-Content "$env:CLASSROOM_DATA/selftest.log" -Encoding utf8
-          if (-not $ok -or (Select-String -Quiet FAIL "$env:CLASSROOM_DATA/selftest.log")) { throw "점검 실패 (끝남: $ok)" }
+          $bad = 0
+          foreach ($t in @(@('setup1', "$env:LOCALAPPDATA/Programs/ClassroomPro/ClassroomPro.exe"), @('setup2', "$env:LOCALAPPDATA/Programs/ClassroomPro/ClassroomPro.exe"), @('folder', (Resolve-Path dist/win-unpacked/ClassroomPro.exe).Path))) {
+            $env:CLASSROOM_DATA = "$env:RUNNER_TEMP/t-$($t[0])"; node heavy.js $env:CLASSROOM_DATA
+            $w = Get-Date; $p = Start-Process $t[1] -ArgumentList '--selftest' -PassThru; $ok = $p.WaitForExit(120000)
+            "== $($t[0]) 전체 $([int]((Get-Date) - $w).TotalMilliseconds)ms 코드 $($p.ExitCode)"
+            Get-Content "$env:CLASSROOM_DATA/selftest.log" -Encoding utf8
+            if (-not $ok -or $p.ExitCode -ne 0) { $bad++ }
+          }
+          if ($bad) { throw "점검 실패 $bad" }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: selftest
           retention-days: 7
-          path: |
-            ${{ runner.temp }}/t-*/selftest.*
-      - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: exe
-          retention-days: 7
-          compression-level: 0
-          path: classroom/desktop/dist/*.exe
+          path: ${{ runner.temp }}/t-*/selftest.*

@@ -1,7 +1,7 @@
 {
   "name": "classroom-pro",
   "productName": "ClassroomPro",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "우리 반 학급관리 PRO",
   "author": "ClassroomPro",
   "private": true,
@@ -32,7 +32,7 @@
       "icon": "icon.ico",
       "target": [
         "nsis",
-        "portable"
+        "dir"
       ]
     },
     "nsis": {
@@ -47,9 +47,6 @@
         "ko_KR"
       ],
       "language": "1042"
-    },
-    "portable": {
-      "artifactName": "ClassroomPro_Portable_${version}.exe"
     },
     "publish": null
   }

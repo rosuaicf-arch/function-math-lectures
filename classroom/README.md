@@ -12,7 +12,7 @@
 cd desktop
 npm install
 npm test
-npm run dist     # dist/ 에 설치용과 포터블 exe
+npm run dist     # dist/ 에 설치용 exe와 win-unpacked/(설치 없이 쓰는 폴더)
 ```
 
-리눅스에서 만들 때는 Wine이 필요합니다. 만든 exe에 `--selftest`를 붙여 실행하면 자료 폴더의 `selftest.log`에 점검 결과가 남습니다.
+리눅스에서 만들 때는 Wine이 필요합니다. 만든 exe에 `--selftest`를 붙여 실행하면 자료 폴더의 `selftest.log`에 점검 결과와 반응 속도가 남습니다. `node heavy.js 폴더`로 1년치 가짜 자료를 만들고 `CLASSROOM_DATA=폴더`로 실행하면 자료가 많을 때의 속도를 잴 수 있습니다.
